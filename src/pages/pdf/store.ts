@@ -106,7 +106,7 @@ export const useDefaultFlow = () =>
 export const defaultDoneSeen = () => { if (flow.guide) setFlow({ guide: false }); };
 
 
-/** Đặt Văn Phòng làm app mở PDF: đăng ký + hộp thoại "How do you want to open" của Windows (OpenWith.exe, chờ đóng).
+/** Đặt OfficeKit làm app mở PDF: đăng ký + hộp thoại "How do you want to open" của Windows (OpenWith.exe, chờ đóng).
  *  Chưa thành mặc định (bấm ra ngoài / không tick "Always") → mở Settings → Default apps + hiện hướng dẫn từng bước. */
 export async function setDefaultPdfApp(file?: string) {
   if (flow.busy) return null;

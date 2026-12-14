@@ -1,4 +1,4 @@
-/* Văn Phòng — giao diện cho người dùng văn phòng: nền sáng, chữ to, bo góc mềm, nút có chữ rõ ràng.
+/* OfficeKit — giao diện cho người dùng văn phòng: nền sáng, chữ to, bo góc mềm, nút có chữ rõ ràng.
    Phần dùng chung đặt ở đây; CSS riêng của từng trang nằm cạnh trang (pages/<trang>/*.css). */
 
 /* ── Biến màu theo theme (src/store/theme.ts đặt <html data-theme="light|dark">; public/theme-init.js áp trước lần vẽ
@@ -91,6 +91,10 @@
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
   --shadow-float: 0 8px 28px rgba(16, 24, 40, 0.16);
   --font: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Chữ đơn cách: chỉ cho mã băm, số sê-ri, bảng dán từ Excel (cột thẳng theo Tab). */
+  --font-mono: Consolas, "Cascadia Mono", Menlo, monospace;
+  /* Bề dày quầng focus quanh ô nhập. */
+  --focus-ring-w: 3px;
   color-scheme: light;
 }
 
@@ -226,7 +230,7 @@ input[type="text"], input[type="number"], input[type="password"], input[type="se
   padding: 7px 10px;
   outline: none;
 }
-input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 var(--focus-ring-w) var(--accent-soft); }
 ::placeholder { color: var(--placeholder); }
 /* Ô nhập gọn: nằm trong một khung khác (ô tìm, ô số trang) — khung ngoài lo viền và quầng focus. */
 input.input-bare, input.input-bare:focus { border: 0; background: none; box-shadow: none; padding: 5px 4px; }
@@ -285,7 +289,6 @@ button .spinner { width: 0.95em; height: 0.95em; border-width: 2px; border-color
 .nav-update:hover:not(:disabled) { background: var(--ok-soft); border-color: var(--ok); }
 .nav-compact .nav-update { flex-direction: column; gap: 3px; padding: 7px 2px; font-size: var(--fs-label); justify-content: center; text-align: center; }
 .nav-toggle { color: var(--muted); }
-.nav-compact .nav-toggle { padding: 8px 2px; }
 .nav-version { color: var(--muted); font-size: var(--fs-label); padding: 6px 12px 0; }
 .nav-compact .nav-version { text-align: center; padding: 6px 0 0; font-size: var(--fs-label); }
 

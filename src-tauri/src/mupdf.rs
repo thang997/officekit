@@ -100,7 +100,7 @@ fn http() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .connect_timeout(std::time::Duration::from_secs(20))
             .read_timeout(std::time::Duration::from_secs(60))
-            .user_agent("VanPhong")
+            .user_agent("OfficeKit")
             .build()
             .unwrap_or_default()
     })

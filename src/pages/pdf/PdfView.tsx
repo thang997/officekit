@@ -23,6 +23,8 @@ import { applyRedaction, RedactBar, RedactLayer, type ImageMethod, type RedactMa
 
 type Side = "sigs" | "thumbs" | "outline";
 const SIDE_KEY = "vanphong.pdf.side";
+/** Vùng PDF hẹp hơn mức này (px) thì vào chế độ Sửa chữ sẽ tạm đóng bảng bên. */
+const NARROW_EDIT = 1000;
 const ZOOMS = ["auto", "page-fit", "page-width", "0.5", "0.75", "1", "1.25", "1.5", "2", "3", "4"];
 type Tr = (key: TKey, params?: TParams) => string;
 const zoomLabel = (v: string, tr: Tr) =>
@@ -123,6 +125,8 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
   const [eDone, setEDone] = useState<{ path: string; count: number; signed: boolean } | null>(null);
   /** File kéo-thả (không có đường dẫn): byte gốc để trả lại khi thoát chế độ sửa. */
   const origBytes = useRef<Uint8Array | null>(null);
+  /** Bảng bên trước khi vào chế độ sửa (cửa sổ hẹp thì tạm đóng). */
+  const sideBeforeEdit = useRef<Side | null>(null);
   const addMarks = useCallback((m: RedactMark[]) => setMarks((x) => [...x, ...m]), []);
   const removeMark = useCallback((id: number) => setMarks((x) => x.filter((m) => m.id !== id)), []);
   const pageSt = useMemo(() => pageStore(), []);
@@ -130,7 +134,10 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
   const setSide = (s: Side | null) => {
     setSideRaw(s);
     localStorage.setItem(SIDE_KEY, s ?? "none");
+    sideBeforeEdit.current = s;
   };
+  /** Thoát chế độ sửa: mở lại bảng bên nếu đã tạm đóng (người dùng tự đổi trong lúc sửa thì giữ lựa chọn đó). */
+  const restoreSide = () => setSideRaw(sideBeforeEdit.current);
 
   /* ── Mở tài liệu (lại khi nhập mật khẩu; `keep` = giữ mức zoom + vị trí cuộn — nạp lại bản xem trước khi sửa chữ) ── */
   const open = useCallback(async (password?: string, keep?: { scale: string; top: number; left: number }) => {
@@ -412,6 +419,9 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
       const src = doc.path || (await pdfApi.tempBytes(doc.bytes ?? new Uint8Array()));
       origBytes.current = doc.path ? null : (doc.bytes ?? null);
       setEditSrc(src); setEdits([]); setWork(null); setLastOut(null); setEErr(""); setEDone(null);
+      // Cửa sổ hẹp: tạm đóng bảng bên để trang giấy đủ rộng mà sửa (không ghi nhớ — thoát sửa thì mở lại như cũ).
+      sideBeforeEdit.current = side;
+      if (side && (rootRef.current?.clientWidth ?? Infinity) < NARROW_EDIT) setSideRaw(null);
       setEditOn(true);
     } catch (e) {
       setEErr(errText(e));
@@ -425,6 +435,7 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
     }))) return;
     const hadWork = work !== null;
     setEditOn(false); setEdits([]); setWork(null); setLastOut(null); setEErr("");
+    restoreSide();
     if (hadWork) await showVersion(null).catch(() => {});
     origBytes.current = null;
   };
@@ -466,6 +477,7 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
       const r = await pdfApi.textApply({ source: editSrc, edits, out, prev: work });
       const count = edits.length;
       setEditOn(false); setEdits([]); setWork(null); setLastOut(null);
+      restoreSide();
       await showVersion(null).catch(() => {});
       origBytes.current = null;
       setEDone({ path: r.path, count, signed: r.signed });
@@ -594,11 +606,8 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
       {editOn && (
         <EditBar count={edits.length} busy={eBusy} onUndo={() => void applyEdits(edits.slice(0, -1))} onSave={() => void saveEdits()} onClose={() => void endEdit()} />
       )}
-      {editOn && !eBusy && !eErr && !edits.length && (
-        <div className="banner info pdf-banner"><Info /><span className="grow">
-          {tr("pedit.hint")}
-          {sigCount > 0 && <span className="banner-hint">{tr("pedit.signedHint")}</span>}
-        </span></div>
+      {editOn && !eBusy && !eErr && !edits.length && sigCount > 0 && (
+        <div className="banner info pdf-banner"><Info /><span className="grow">{tr("pedit.signedHint")}</span></div>
       )}
       {editOn && !eErr && lastOut && (!lastOut.keptFont || lastOut.wider) && (
         <div className="banner warn pdf-banner"><TriangleAlert /><div className="grow">
@@ -660,7 +669,7 @@ export function PdfTab({ tab }: { tab: PdfTabInfo }) {
             <RedactLayer scroll={scrollRef.current} viewer={ctx.current.viewer} marks={marks} tool={rTool} version={viewVer} onAdd={addMarks} onRemove={removeMark} />
           )}
           {editOn && state === "ready" && ctx.current && scrollRef.current && (
-            <EditLayer scroll={scrollRef.current} viewer={ctx.current.viewer} source={work ?? editSrc} version={viewVer} busy={!!eBusy} onEdit={onLineEdit} />
+            <EditLayer scroll={scrollRef.current} viewer={ctx.current.viewer} source={work ?? editSrc} version={viewVer} busy={!!eBusy} edits={edits} onEdit={onLineEdit} />
           )}
           {state === "loading" && <div className="pdf-overlay"><Loading label={tr("pdf.opening")} /></div>}
           {state === "error" && <div className="pdf-overlay"><div className="error-box pdf-error">{tr("pdf.openError", { error })}</div></div>}

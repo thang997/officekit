@@ -7,6 +7,7 @@ import { ConfirmHost } from "./ui/confirm";
 import { ToastHost } from "./ui/toast";
 import { ShortcutsHost } from "./ui/ShortcutsSheet";
 import { UpdateButton, UpdateHost, startUpdater, useAppVersion } from "./ui/updater";
+import { useTray } from "./ui/tray";
 
 const PdfPage = lazy(() => import("./pages/pdf"));
 const ReviewPage = lazy(() => import("./pages/review"));
@@ -64,6 +65,7 @@ export function App() {
   const [wide, toggleWide] = useNavWide();
   // Kiểm tra cập nhật: 3s sau khi mở + mỗi 30 phút (chỉ bản cài).
   useEffect(() => startUpdater(), []);
+  useTray();
   return (
     <div className={`app ${wide ? "nav-wide" : "nav-compact"}`}>
       <nav className="nav">
@@ -76,9 +78,9 @@ export function App() {
         <UpdateButton compact={!wide} />
         <NavButton n={SETTINGS} wide={wide} />
         <button className="nav-item nav-toggle" onClick={toggleWide} title={tr(wide ? "nav.collapse" : "nav.expand")}
-          aria-expanded={wide}>
+          aria-label={tr(wide ? "nav.collapse" : "nav.expand")} aria-expanded={wide}>
           <span className="nav-ic">{wide ? <PanelLeftClose /> : <PanelLeftOpen />}</span>
-          {wide && <span className="nav-label">{tr("nav.collapse")}</span>}
+          <span className="nav-label">{tr(wide ? "nav.collapse" : "nav.expandShort")}</span>
         </button>
         {version && <div className="nav-version" title={tr("settings.versionLine", { version })}>v{version}</div>}
       </nav>

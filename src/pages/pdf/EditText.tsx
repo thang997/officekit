@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PenLine, Save, Undo2, X } from "lucide-react";
 import { Spinner } from "../../ui/Loading";
-import { pdfApi, type TextLine } from "./api";
+import { pdfApi, type TextEdit, type TextLine } from "./api";
 import type { viewerLib } from "./pdfjs";
 import { useT } from "../../store/lang";
 
@@ -12,13 +12,46 @@ import { useT } from "../../store/lang";
  */
 
 type Viewer = InstanceType<typeof viewerLib.PDFViewer>;
-interface PageViewLike { div: HTMLDivElement; viewport: { convertToViewportPoint(x: number, y: number): number[] } }
+interface PageViewLike {
+  div: HTMLDivElement;
+  /** scale = px màn hình cho 1 pt; rotation = góc xoay trang đang hiện (file /Rotate + người dùng bấm "Xoay trang"). */
+  viewport: {
+    scale: number; rotation: number;
+    convertToViewportPoint(x: number, y: number): number[]; convertToPdfPoint(x: number, y: number): number[];
+  };
+}
 const pageView = (v: Viewer, n: number) => (v as unknown as { getPageView(i: number): PageViewLike | undefined }).getPageView(n - 1);
 
-/** Dòng đang sửa: trang (1-based) + dòng + chữ đang gõ. */
-interface Editing { page: number; line: TextLine; value: string }
+/**
+ * Dòng đang sửa: trang (1-based) + dòng + chữ đang gõ + chỗ bấm = khoảng cách (px màn hình) từ đầu dòng theo chiều chữ
+ * (không có = mở bằng phím). Đo theo chiều chữ nên đúng cả khi trang đang xoay.
+ */
+interface Editing { page: number; line: TextLine; value: string; at?: number }
+
+/** Đệm trái + viền của ô gõ (pdf.css .pdf-edit-input: padding 3px, viền 1.5px). */
+const INPUT_INSET = 4.5;
 
 const norm = (s: string) => s.normalize("NFC").split(/\s+/).filter(Boolean).join(" ");
+
+/** Vị trí ký tự gần chỗ bấm nhất (đo bằng canvas theo phông của ô gõ) — để con trỏ nằm đúng chỗ, không chọn cả dòng. */
+function caretAt(el: HTMLInputElement, at: number): number {
+  const cs = getComputedStyle(el);
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return el.value.length;
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const x = at + el.scrollLeft;
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i <= el.value.length; i++) {
+    const d = Math.abs(ctx.measureText(el.value.slice(0, i)).width - x);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+/** Dòng này có phải dòng đã sửa không: cùng trang, cùng chữ mới, cùng hàng (lệch dưới nửa cỡ chữ). */
+const isEdited = (edits: TextEdit[], page: number, line: TextLine) =>
+  edits.some((e) => e.page === page - 1 && norm(e.text) === line.text && Math.abs(e.rect[1] - line.rect[1]) < Math.max(2, line.size / 2));
 
 /** Các trang đang hiện (một phần) trong khung cuộn. */
 function visiblePages(scroll: HTMLElement): number[] {
@@ -31,8 +64,10 @@ function visiblePages(scroll: HTMLElement): number[] {
   return out;
 }
 
-export function EditLayer({ scroll, viewer, source, version, busy, onEdit }: {
+export function EditLayer({ scroll, viewer, source, version, busy, edits, onEdit }: {
   scroll: HTMLElement;
+  /** Các dòng đã sửa (đánh dấu trên trang để người dùng không phải nhớ). */
+  edits: TextEdit[];
   viewer: Viewer;
   /** File đang hiện (file gốc hoặc file tạm xem trước) — đổi thì đọc lại dòng. */
   source: string;
@@ -80,23 +115,44 @@ export function EditLayer({ scroll, viewer, source, version, busy, onEdit }: {
     }
   });
 
-  useEffect(() => { if (editing) requestAnimationFrame(() => { input.current?.focus(); input.current?.select(); }); }, [editing?.line]);
+  // Mở ô gõ: con trỏ đặt đúng chỗ bấm (mở bằng phím → cuối dòng). Không chọn cả dòng — gõ một phím sẽ mất cả dòng.
+  useEffect(() => {
+    if (!editing) return;
+    const x = editing.at;
+    requestAnimationFrame(() => {
+      const el = input.current;
+      if (!el) return;
+      // preventScroll: lớp phủ là overflow:hidden — focus mặc định sẽ cuộn lớp phủ làm lệch mọi khung khỏi chữ.
+      el.focus({ preventScroll: true });
+      const i = x === undefined ? el.value.length : caretAt(el, x);
+      el.setSelectionRange(i, i);
+    });
+  }, [editing?.line]);
 
   const host = layer.current?.getBoundingClientRect();
   const box = (n: number, rect: TextLine["rect"]) => {
     const pv = pageView(viewer, n);
     if (!pv || !host) return null;
     const pr = pv.div.getBoundingClientRect();
-    const [x1, y1] = pv.viewport.convertToViewportPoint(rect[0], rect[1]);
-    const [x2, y2] = pv.viewport.convertToViewportPoint(rect[2], rect[3]);
-    const w = Math.abs(x2 - x1);
+    const vp = pv.viewport;
+    const ox = pr.left - host.left + pv.div.clientLeft;
+    const oy = pr.top - host.top + pv.div.clientTop;
+    const [x1, y1] = vp.convertToViewportPoint(rect[0], rect[1]);
+    const [x2, y2] = vp.convertToViewportPoint(rect[2], rect[3]);
+    // Điểm đầu dòng (giữa chiều cao) — gốc của ô gõ; trang xoay thì ô gõ xoay quanh điểm này theo chiều chữ.
+    const [sx, sy] = vp.convertToViewportPoint(rect[0], (rect[1] + rect[3]) / 2);
     return {
-      left: pr.left - host.left + pv.div.clientLeft + Math.min(x1, x2),
-      top: pr.top - host.top + pv.div.clientTop + Math.min(y1, y2),
-      width: w,
+      left: ox + Math.min(x1, x2),
+      top: oy + Math.min(y1, y2),
+      width: Math.abs(x2 - x1),
       height: Math.abs(y2 - y1),
-      /** px trên màn hình cho 1 pt của trang. */
-      k: rect[2] > rect[0] ? w / (rect[2] - rect[0]) : 1,
+      startX: ox + sx,
+      startY: oy + sy,
+      /** px trên màn hình cho 1 pt của trang — lấy từ mức zoom, không từ bề ngang khung (trang xoay thì khung dựng đứng). */
+      k: vp.scale,
+      rot: ((vp.rotation % 360) + 360) % 360,
+      /** Chỗ bấm (tọa độ màn hình) → khoảng cách từ đầu dòng theo chiều chữ, px. */
+      along: (cx: number, cy: number) => (vp.convertToPdfPoint(cx - pr.left - pv.div.clientLeft, cy - pr.top - pv.div.clientTop)[0] - rect[0]) * vp.scale,
     };
   };
 
@@ -119,13 +175,15 @@ export function EditLayer({ scroll, viewer, source, version, busy, onEdit }: {
           if (editing && editing.page === n && editing.line === line) return null;
           const b = box(n, line.rect);
           if (!b) return null;
-          // Khung nới ra một chút cho dễ bấm (dòng chữ nhỏ).
+          const done = isEdited(edits, n, line);
+          // Khung nới ra một chút cho dễ bấm (dòng chữ nhỏ). detail = 0 → bấm bằng phím (Enter/Space).
           return (
-            <button key={`${n}-${i}`} type="button" className="pdf-edit-line" title={tr("pedit.lineTitle")}
+            <button key={`${n}-${i}`} type="button" className={`pdf-edit-line ${done ? "edited" : ""}`}
+              title={tr(done ? "pedit.lineEditedTitle" : "pedit.lineTitle")}
               style={{ left: b.left - 2, top: b.top - 2, width: b.width + 4, height: b.height + 4 }}
               disabled={busy}
-              onClick={() => setEditing({ page: n, line, value: line.text })}
-              aria-label={tr("pedit.lineLabel", { text: line.text })} />
+              onClick={(e) => setEditing({ page: n, line, value: line.text, at: e.detail ? b.along(e.clientX, e.clientY) : undefined })}
+              aria-label={tr(done ? "pedit.lineEdited" : "pedit.lineLabel", { text: line.text })} />
           );
         });
       })}
@@ -134,6 +192,7 @@ export function EditLayer({ scroll, viewer, source, version, busy, onEdit }: {
         if (!b) return null;
         const l = editing.line;
         const px = Math.max(8, l.size * b.k);
+        const h = px * 1.4;
         return (
           <input
             ref={input}
@@ -142,7 +201,11 @@ export function EditLayer({ scroll, viewer, source, version, busy, onEdit }: {
             aria-label={tr("pedit.inputLabel")}
             spellCheck={false}
             style={{
-              left: b.left - 3, top: b.top + b.height / 2 - px * 0.72, minWidth: b.width + 8, height: px * 1.4,
+              // Đặt theo điểm đầu dòng rồi xoay đúng góc trang → chữ trong ô cùng cỡ, cùng chiều với chữ trên trang.
+              // translateX lùi phần đệm + viền để chữ trong ô bắt đầu đúng chỗ chữ gốc.
+              left: b.startX, top: b.startY - h / 2, height: h,
+              minWidth: (l.rect[2] - l.rect[0]) * b.k + 8,
+              transform: `rotate(${b.rot}deg) translateX(${-INPUT_INSET}px)`, transformOrigin: "0 50%",
               fontSize: px, fontWeight: l.bold ? 700 : 400, fontStyle: l.italic ? "italic" : "normal",
               fontFamily: l.serif ? '"Times New Roman", Times, serif' : "Arial, Helvetica, sans-serif",
             }}
@@ -170,18 +233,21 @@ export function EditBar({ count, busy, onUndo, onSave, onClose }: {
 }) {
   const tr = useT();
   const onKey = useCallback((e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !(e.target as HTMLElement)?.closest?.("input, textarea")) { e.preventDefault(); onUndo(); }
-  }, [onUndo]);
+    if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") || (e.target as HTMLElement)?.closest?.("input, textarea")) return;
+    e.preventDefault();
+    // Như nút Hoàn tác: chưa sửa dòng nào / đang chạy thì không làm gì.
+    if (count && !busy) onUndo();
+  }, [onUndo, count, busy]);
   useEffect(() => { window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [onKey]);
+  // Tên chế độ đã nằm ở nút "Sửa chữ" đang bật trên thanh trên → thanh này chỉ hướng dẫn + trạng thái + nút.
   return (
     <div className="pdf-edit-bar" role="toolbar" aria-label={tr("pedit.title")}>
-      <span className="pdf-edit-title"><PenLine />{tr("pedit.title")}</span>
-      <span className="grow" />
+      <span className="pdf-edit-keys" title={tr("pedit.keys")}><PenLine /><span className="ellipsis">{tr("pedit.keys")}</span></span>
       {busy ? <span className="muted small pdf-redact-busy"><Spinner />{busy}</span>
-        : <span className="muted small">{count ? tr("pedit.count", { count }) : tr("pedit.none")}</span>}
-      <button className="icon-btn" title={tr("pedit.undoTitle")} aria-label={tr("pedit.undo")} disabled={!count || !!busy} onClick={onUndo}><Undo2 /></button>
+        : <span className="muted small pdf-edit-count">{count ? tr("pedit.count", { count }) : tr("pedit.none")}</span>}
+      <button className="ghost small" title={tr("pedit.undoTitle")} disabled={!count || !!busy} onClick={onUndo}><Undo2 />{tr("pedit.undo")}</button>
       <button className="primary" disabled={!count || !!busy} onClick={onSave} title={tr("pedit.saveTitle")}><Save />{tr("pedit.save")}</button>
-      <button className="icon-btn" title={tr("pedit.exit")} aria-label={tr("pedit.exit")} disabled={!!busy} onClick={onClose}><X /></button>
+      <button className="ghost small" title={tr("pedit.exit")} disabled={!!busy} onClick={onClose}><X />{tr("pedit.exitShort")}</button>
     </div>
   );
 }

@@ -33,7 +33,7 @@
 .pdf-top-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
 
 .pdf-find { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--input-border); border-radius: var(--radius-sm); padding: 0 2px 0 8px; background: var(--surface); }
-.pdf-find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.pdf-find:focus-within { border-color: var(--accent); box-shadow: 0 0 0 var(--focus-ring-w) var(--accent-soft); }
 .pdf-find > svg.lucide:first-child { color: var(--muted); }
 .pdf-find input { width: 190px; }
 .pdf-find.nf input { color: var(--danger); }
@@ -56,7 +56,7 @@
 .pdf-banner { font-size: var(--fs-control); }
 .pdf-banner button { padding: 4px 10px; }
 .banner-hint { font-weight: 400; font-size: var(--fs-sub); opacity: 0.92; margin-top: 2px; }
-.banner .sig-ic { color: currentColor !important; }
+.banner svg.sig-ic.valid, .banner svg.sig-ic.unknown, .banner svg.sig-ic.invalid { color: currentColor; }
 
 /* ── Thân: tài liệu + bảng bên phải ── */
 .pdf-body { flex: 1; min-height: 0; display: flex; }
@@ -168,7 +168,7 @@ button.icon-btn.danger:hover:not(:disabled) { color: var(--danger); background: 
 .sig-details.busy > :not(.sig-busy) { opacity: 0.45; pointer-events: none; transition: opacity 0.15s; }
 .sig-busy { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
 .cert-chain.flash .cert-card, .sig-checks.flash .sig-check { animation: sig-flash 1.4s ease-out; }
-@keyframes sig-flash { from { box-shadow: 0 0 0 3px var(--accent-glow); } to { box-shadow: 0 0 0 3px transparent; } }
+@keyframes sig-flash { from { box-shadow: 0 0 0 var(--focus-ring-w) var(--accent-glow); } to { box-shadow: 0 0 0 var(--focus-ring-w) transparent; } }
 
 /* ── Màn hình trống: .empty-page / .empty-hero ở styles.css; thẻ "App mở PDF mặc định" ── */
 .pdf-card-title { display: inline-flex; align-items: center; gap: 8px; }
@@ -224,10 +224,18 @@ button.icon-btn.danger:hover:not(:disabled) { color: var(--danger); background: 
 
 /* ── Sửa chữ (EditText.tsx): khung quanh từng dòng khi rê chuột, ô gõ đặt đúng chỗ dòng ── */
 .pdf-edit-bar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 0 0 auto; padding: 8px 12px;
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 0 0 auto; padding: 8px 12px;
   background: var(--accent-soft); border-bottom: 1px solid var(--info-border);
 }
-.pdf-edit-title { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; color: var(--accent); }
+/* Hướng dẫn phím luôn hiện (không mất sau lần sửa đầu); hẹp thì cắt bớt một dòng, rê chuột xem đủ (title). */
+.pdf-edit-keys {
+  flex: 1 1 0; min-width: 120px; display: inline-flex; align-items: center; gap: 8px;
+  color: var(--info-text); font-size: var(--fs-sub); font-weight: 600;
+}
+.pdf-edit-keys > svg { flex: none; }
+.pdf-edit-keys > .ellipsis { min-width: 0; }
+.pdf-edit-count { white-space: nowrap; }
+.pdf-edit-bar button.ghost { color: var(--info-text); }
 .pdf-tab.text-editing .pdf-sig-hit { display: none; }
 .pdf-edit-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
 .pdf-edit-line {
@@ -237,14 +245,16 @@ button.icon-btn.danger:hover:not(:disabled) { color: var(--danger); background: 
 .pdf-edit-line:hover:not(:disabled), .pdf-edit-line:focus-visible {
   background: var(--paper-edit-soft); border-color: var(--paper-edit); outline: none;
 }
+/* Dòng đã sửa: tô nhạt cố định để người dùng không phải nhớ đã sửa dòng nào. */
+.pdf-edit-line.edited { background: var(--paper-edit-soft); border-style: solid; border-color: var(--paper-edit-soft); }
 .pdf-edit-layer.busy .pdf-edit-line { cursor: progress; }
 /* Ô gõ nằm trên trang giấy (luôn trắng) → màu giấy cố định qua biến --paper*. Rộng theo chữ (field-sizing). */
 .pdf-edit-input {
   position: absolute; pointer-events: auto; field-sizing: content; padding: 0 3px; margin: 0; line-height: 1.2;
   background: var(--paper); color: var(--paper-ink); border: 1.5px solid var(--paper-edit); border-radius: var(--radius-paper);
-  box-shadow: 0 0 0 3px var(--paper-edit-soft);
+  box-shadow: 0 0 0 var(--focus-ring-w) var(--paper-edit-soft);
 }
-.pdf-edit-input:focus { border-color: var(--paper-edit); box-shadow: 0 0 0 3px var(--paper-edit-soft); }
+.pdf-edit-input:focus { border-color: var(--paper-edit); box-shadow: 0 0 0 var(--focus-ring-w) var(--paper-edit-soft); }
 .pdf-edit-err { position: absolute; left: 12px; right: 12px; bottom: 12px; pointer-events: auto; }
 
 /* ── In: chỉ hiện các trang đã vẽ ra ảnh ── */
@@ -257,3 +267,5 @@ button.icon-btn.danger:hover:not(:disabled) { color: var(--danger); background: 
   .pdf-print-page:last-child { page-break-after: auto; break-after: auto; }
   .pdf-print-page img { display: block; max-width: 100%; }
 }
+/* chữ phụ trên nền xanh nhạt của thanh sửa: dùng màu chữ thông tin (đủ tương phản trên --accent-soft ở cả hai theme) */
+.pdf-edit-bar .muted { color: var(--info-text); }

@@ -1,4 +1,4 @@
-// Sinh icon Văn Phòng: ô vuông bo góc xanh dương + tờ giấy trắng gấp góc + dấu tích xanh lá (đã soát / chữ ký hợp lệ).
+// Sinh icon OfficeKit: chồng tài liệu không nền — tờ đỏ (PDF), tờ xanh (Word), tờ trắng gấp góc viền tối phía trước.
 // Chạy: node scripts/make-icons.mjs  (npm run icons)
 // Ghi ra src-tauri/icons/* (ico, png, icns) và public/favicon.png. Vẽ bằng code, không cần file thiết kế.
 import { deflateSync } from "node:zlib";
@@ -8,11 +8,11 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 const SS = 4; // supersample để khử răng cưa
 
-const BLUE_TOP = [0x3b, 0x86, 0xf5];
-const BLUE_BOT = [0x0f, 0x5b, 0xd8];
+const RED = [0xe5, 0x48, 0x4d];
+const BLUE = [0x3b, 0x86, 0xf5];
+const EDGE = [0x2b, 0x34, 0x45];
 const FOLD = [0xc9, 0xd9, 0xf6];
-const LINE = [0xb4, 0xc3, 0xdc];
-const CHECK = [0x1a, 0x9e, 0x4b];
+const LINE = [0x9a, 0xa8, 0xc0];
 
 /* ── Hình học (toạ độ chuẩn hoá 0..1) ─────────── */
 
@@ -33,20 +33,23 @@ const capsule = (x, y, ax, ay, bx, by, w) => {
 // Khử răng cưa bằng trung bình SS×SS mẫu, nên ở đây chỉ cần cắt cứng.
 const hit = (d) => (d <= 0 ? 1 : 0);
 
-// Tờ giấy: x 0.24..0.70, y 0.16..0.82; góc trên phải gấp (cạnh 0.15).
-const DOC = { l: 0.24, r: 0.7, t: 0.16, b: 0.82, fold: 0.15 };
-const docBox = (x, y) => box(x, y, (DOC.l + DOC.r) / 2, (DOC.t + DOC.b) / 2, (DOC.r - DOC.l) / 2, (DOC.b - DOC.t) / 2, 0.035);
+/** Hình chữ nhật bo góc xoay `deg` độ quanh tâm của nó. */
+const rbox = (x, y, cx, cy, hw, hh, r, deg) => {
+  const a = (-deg * Math.PI) / 180, dx = x - cx, dy = y - cy;
+  return box(cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a), cx, cy, hw, hh, r);
+};
 
-/** Vẽ icon ở độ phân giải S (đã supersample), trả mảng RGBA 8-bit. */
+/** Vẽ icon ở độ phân giải S (đã supersample), trả mảng RGBA 8-bit. Toạ độ thiết kế 0..100 (docs/logo/c-variants.html, C0). */
 function render(S) {
   const N = S * SS;
   const buf = new Float64Array(N * N * 4); // RGBA, đã nhân trước alpha
-  const small = S <= 24; // icon nhỏ: bỏ dòng chữ cho đỡ rối
+  const small = S <= 24; // icon nhỏ: bỏ dòng chữ, viền dày hơn cho khỏi nhoè
+  const half = small ? 3.2 : 1.75; // nửa độ dày viền giấy trước
 
   for (let py = 0; py < N; py++) {
-    const y = (py + 0.5) / N;
+    const y = ((py + 0.5) / N) * 100;
     for (let px = 0; px < N; px++) {
-      const x = (px + 0.5) / N;
+      const x = ((px + 0.5) / N) * 100;
       const i = (py * N + px) * 4;
       const over = (rgb, a) => {
         if (a <= 0) return;
@@ -55,35 +58,26 @@ function render(S) {
         buf[i + 2] = (rgb[2] / 255) * a + buf[i + 2] * (1 - a);
         buf[i + 3] = a + buf[i + 3] * (1 - a);
       };
-      const mix = (c1, c2, t) => c1.map((v, k) => v + (c2[k] - v) * t);
 
-      // Nền: ô vuông bo góc 22%, gradient xanh dương từ trên xuống.
-      over(mix(BLUE_TOP, BLUE_BOT, y), hit(box(x, y, 0.5, 0.5, 0.5, 0.5, 0.22)));
+      // Không nền: tờ đỏ (PDF) sau cùng, tờ xanh (Word) giữa.
+      over(RED, hit(rbox(x, y, 65, 37, 25, 33, 7, 12)));
+      over(BLUE, hit(rbox(x, y, 52, 43, 25, 33, 7, 4)));
 
-      // Bóng nhẹ dưới tờ giấy.
-      over([8, 40, 110], hit(docBox(x, y - 0.02)) * 0.28);
+      // Tờ trước: x 12..64, y 16..94, cắt góc trên phải theo đường chéo (50,16)→(64,30); viền tối.
+      const diag = (x - 50 - (y - 16)) / Math.SQRT2; // > 0: phía góc bị cắt
+      const doc = Math.max(box(x, y, 38, 55, 26, 39, 6), diag);
+      over(EDGE, hit(doc - half));
+      over([255, 255, 255], hit(doc + half));
 
-      // Tờ giấy trắng, cắt góc trên phải theo đường chéo; nếp gấp là tam giác dưới-trái của góc bị cắt.
-      const fx = x - (DOC.r - DOC.fold), fy = y - DOC.t;
-      const cut = fx > fy;
-      over([255, 255, 255], hit(docBox(x, y)) && !cut ? 1 : 0);
-      over(FOLD, fx >= 0 && fy >= 0 && fy <= DOC.fold && fx <= fy ? 1 : 0);
+      // Nếp gấp: tam giác (50,16) (50,30) (64,30), viền tối.
+      const fold = Math.max(50 - x, y - 30, diag);
+      over(EDGE, hit(fold - half));
+      over(FOLD, hit(fold + half));
 
       // Dòng chữ.
       if (!small) {
-        for (const [ly, lr] of [[0.33, 0.5], [0.42, 0.6], [0.51, 0.47]]) over(LINE, hit(capsule(x, y, 0.32, ly, lr, ly, 0.02)));
+        for (const [ly, lr] of [[48, 54], [60, 54], [72, 42]]) over(LINE, hit(capsule(x, y, 22, ly, lr, ly, 2.5)));
       }
-
-      // Dấu tích: hình tròn xanh lá có viền màu nền + tích trắng (góc dưới phải tờ giấy).
-      const cx = 0.67, cy = 0.69, R = 0.175;
-      const dc = Math.hypot(x - cx, y - cy);
-      over(mix(BLUE_TOP, BLUE_BOT, y), hit(dc - R - 0.035));
-      over(CHECK, hit(dc - R));
-      const tick = Math.min(
-        capsule(x, y, cx - 0.08, cy + 0.005, cx - 0.022, cy + 0.062, 0.03),
-        capsule(x, y, cx - 0.022, cy + 0.062, cx + 0.085, cy - 0.055, 0.03),
-      );
-      over([255, 255, 255], hit(tick));
     }
   }
 

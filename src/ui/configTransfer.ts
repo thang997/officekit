@@ -9,7 +9,8 @@ import { locale, t } from "../store/lang";
  */
 
 interface ConfigFile {
-  app: "VanPhong";
+  /** "VanPhong" = file xuất từ bản trước khi đổi tên (≤ 0.1.x), vẫn nhập được. */
+  app: "OfficeKit" | "VanPhong";
   format: 1;
   exportedAt: string;
   data: Record<string, string>;
@@ -25,10 +26,10 @@ export async function exportConfig(): Promise<string | null> {
     const k = localStorage.key(i);
     if (k != null) data[k] = localStorage.getItem(k) ?? "";
   }
-  const file: ConfigFile = { app: "VanPhong", format: 1, exportedAt: new Date().toISOString(), data };
+  const file: ConfigFile = { app: "OfficeKit", format: 1, exportedAt: new Date().toISOString(), data };
   return invoke<string | null>("config_export", {
     content: JSON.stringify(file, null, 2),
-    fileName: `vanphong-cai-dat-${stamp()}.json`,
+    fileName: `officekit-cai-dat-${stamp()}.json`,
     title: t("settings.exportTitle"),
   });
 }
@@ -40,7 +41,7 @@ export async function importConfig(): Promise<boolean> {
   if (text == null) return false;
   let file: ConfigFile;
   try { file = JSON.parse(text); } catch { throw new Error(t("settings.notJson")); }
-  if (file?.app !== "VanPhong" || typeof file.data !== "object" || !file.data) throw new Error(t("settings.notConfig"));
+  if ((file?.app !== "OfficeKit" && file?.app !== "VanPhong") || typeof file.data !== "object" || !file.data) throw new Error(t("settings.notConfig"));
   const keys = Object.keys(file.data);
   const ok = await confirmDialog({
     title: t("settings.importConfirmTitle"),

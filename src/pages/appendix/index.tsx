@@ -1,9 +1,10 @@
-import { useEffect, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type DragEvent, type ReactNode } from "react";
 import {
-  ArrowLeftRight, CircleCheck, ClipboardPaste, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Plus, RotateCcw, Save,
-  TriangleAlert, Upload, X,
+  ArrowLeftRight, ChevronUp, CircleCheck, ClipboardPaste, FilePlus2, FileSpreadsheet, FileText, FolderOpen, Pencil, Plus,
+  RotateCcw, Save, TriangleAlert, Upload, X,
 } from "lucide-react";
-import { useT, type TKey } from "../../store/lang";
+import { t, useT, type TKey } from "../../store/lang";
+import { confirmDialog } from "../../ui/confirm";
 import { EmptyHero } from "../../ui/EmptyHero";
 import { Modal } from "../../ui/Modal";
 import { Picker } from "../../ui/Picker";
@@ -31,19 +32,42 @@ function NumInput({ value, onChange, fmt = money, label, className }: {
   );
 }
 
-function Field({ label, children, wide }: { label: string; children: ReactNode; wide?: boolean }) {
+/**
+ * Một trường có nhãn. Ô nhập → `<label>` (bấm nhãn là vào ô). Nhóm nút (Tăng/Giảm, 8%/10%…) → `group`: `<div role=group>`
+ * đặt tên bằng nhãn, vì `<label>` bọc nhiều nút sẽ khiến bấm vào chữ nhãn chọn luôn nút đầu.
+ */
+function Field({ label, children, wide, group }: { label: string; children: ReactNode; wide?: boolean; group?: boolean }) {
+  const id = useId();
+  const cls = `ax-field ${wide ? "wide" : ""}`;
+  if (group) {
+    return (
+      <div className={cls} role="group" aria-labelledby={id}>
+        <span className="ax-label" id={id}>{label}</span>
+        {children}
+      </div>
+    );
+  }
   return (
-    <label className={`ax-field ${wide ? "wide" : ""}`}>
+    <label className={cls}>
       <span className="ax-label">{label}</span>
       {children}
     </label>
   );
 }
 
-/** Danh sách đoạn văn sửa được (căn cứ, điều khoản chung): mỗi đoạn một ô, xoá / thêm. */
+const clip = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+/** Danh sách đoạn văn sửa được (căn cứ, điều khoản chung): mỗi đoạn một ô, xoá (hỏi nếu đoạn có chữ) / thêm. */
 function LineList({ items, onChange, prefix, addLabel, removeLabel }: {
   items: string[]; onChange: (v: string[]) => void; prefix: (i: number) => string; addLabel: string; removeLabel: string;
 }) {
+  const remove = async (i: number) => {
+    const s = items[i].trim();
+    if (s && !(await confirmDialog({
+      title: t("appx.removeLineTitle"), message: t("appx.removeLineText", { text: clip(s) }), confirmLabel: removeLabel, danger: true,
+    }))) return;
+    onChange(items.filter((_, j) => j !== i));
+  };
   return (
     <div className="ax-lines">
       {items.map((s, i) => (
@@ -51,23 +75,42 @@ function LineList({ items, onChange, prefix, addLabel, removeLabel }: {
           <span className="ax-line-no">{prefix(i)}</span>
           <textarea rows={1} value={s} aria-label={`${prefix(i)} ${s.slice(0, 40)}`}
             onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))} />
-          <button className="icon-btn" title={removeLabel} aria-label={removeLabel}
-            onClick={() => onChange(items.filter((_, j) => j !== i))}><X /></button>
+          <button className="icon-btn" title={removeLabel} aria-label={removeLabel} onClick={() => void remove(i)}><X /></button>
         </div>
       ))}
-      <div className="ax-line-add"><button className="small" onClick={() => onChange([...items, ""])}><Plus />{addLabel}</button></div>
+      <div className={items.length ? "ax-line-add" : ""}>
+        <button className="small" onClick={() => onChange([...items, ""])}><Plus />{addLabel}</button>
+      </div>
     </div>
   );
 }
 
-function Card({ n, title, icon, children, extra }: { n: number; title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode }) {
+/**
+ * Thẻ một phần của phụ lục. `summary` → thẻ thu gọn được (phần ít khi sửa: căn cứ, hai bên, điều khoản chung):
+ * thu gọn thì đầu thẻ hiện một dòng tóm tắt + nút "Sửa".
+ */
+function Card({ n, title, icon, children, extra, summary, open: open0 = true }: {
+  n: number; title: string; icon: ReactNode; children: ReactNode; extra?: ReactNode; summary?: string; open?: boolean;
+}) {
+  const tr = useT();
+  const [open, setOpen] = useState(open0);
+  const body = useId();
+  const folded = summary !== undefined && !open;
   return (
     <section className="card ax-card">
       <div className="card-head">
         <span className="ax-card-title"><span className="ax-step">{n}</span>{icon}{title}</span>
-        {extra}
+        {folded && <span className="ax-summary muted ellipsis">{summary}</span>}
+        <span className="ax-head-actions">
+          {!folded && extra}
+          {summary !== undefined && (
+            <button className="ghost small" aria-expanded={open} aria-controls={body} onClick={() => setOpen(!open)}>
+              {open ? <ChevronUp /> : <Pencil />}{tr(open ? "appx.fold" : "appx.edit")}
+            </button>
+          )}
+        </span>
       </div>
-      <div className="ax-card-body">{children}</div>
+      {!folded && <div className="ax-card-body" id={body}>{children}</div>}
     </section>
   );
 }
@@ -129,39 +172,47 @@ function ItemsCard({ d }: { d: Draft }) {
   const leads = useAppx((s) => s.defaults?.leads ?? []);
   const [paste, setPaste] = useState(false);
   const setItem = (i: number, p: Partial<Item>) => edit((x) => ({ ...x, items: x.items.map((it, j) => (j === i ? { ...it, ...p } : it)) }));
+  /** Xoá dòng: dòng đã có chữ / số thì hỏi trước (không hoàn tác được); dòng trống xoá ngay. */
+  const removeRow = async (i: number) => {
+    const it = d.items[i];
+    const filled = it && (it.name.trim() || it.code.trim() || it.maker.trim() || it.origin.trim() || it.unit.trim() || it.price);
+    if (filled && !(await confirmDialog({
+      title: t("appx.removeRowTitle", { n: i + 1 }), message: t("appx.removeRowText", { name: clip(it.name.trim() || "—") }),
+      confirmLabel: t("appx.removeRow"), danger: true,
+    }))) return;
+    edit((x) => ({ ...x, items: x.items.filter((_, j) => j !== i) }));
+  };
   const { sum, tax, grand } = totals(d.items, d.vat);
   const diff = sheet?.total != null && Math.abs(sheet.total - sum) >= 1;
   return (
-    <Card n={2} title={tr("appx.items")} icon={<FileSpreadsheet className="ax-ic-sheet" />}
-      extra={
-        <span className="ax-head-actions">
-          <button className="small" onClick={() => void pickSheet()} disabled={!!busy}>
-            {busy === "sheet" ? <span className="spinner" /> : <FileSpreadsheet />}{tr("appx.pickExcel")}
-          </button>
-          <button className="small" onClick={() => setPaste(true)} disabled={!!busy}><ClipboardPaste />{tr("appx.paste")}</button>
-        </span>
-      }>
+    <Card n={4} title={tr("appx.items")} icon={<FileSpreadsheet className="ax-ic-sheet" />}
+      extra={<>
+        <button className="small" onClick={() => void pickSheet()} disabled={!!busy}>
+          {busy === "sheet" ? <span className="spinner" /> : <FileSpreadsheet />}{tr("appx.pickExcel")}
+        </button>
+        <button className="small" onClick={() => setPaste(true)} disabled={!!busy}><ClipboardPaste />{tr("appx.paste")}</button>
+      </>}>
       {sheet && <div className="ax-src muted small">{tr("appx.sheetFrom", { name: sheet.name, sheet: sheet.sheet || "—" })}</div>}
       <div className="ax-row">
         <Field label={tr("appx.lead")} wide>
           <div className="ax-lead">
             <input type="text" value={d.lead} onChange={(e) => edit((x) => ({ ...x, lead: e.target.value }))} />
-            <Picker label={tr("appx.leadPick")} title={tr("appx.leadPick")}
+            <Picker label={tr("appx.leadPick")} title={tr("appx.leadPick")} fit
               items={leads.map((l, i) => ({ id: String(i), label: l.text, selected: l.text === d.lead }))}
               onPick={(id) => { const l = leads[Number(id)]; if (l) edit((x) => ({ ...x, lead: l.text, decrease: l.decrease })); }} />
           </div>
         </Field>
-        <Field label={tr("appx.direction")}>
-          <div className="seg" role="radiogroup">
+        <Field label={tr("appx.direction")} group>
+          <div className="seg" role="radiogroup" aria-label={tr("appx.direction")}>
             <button className={!d.decrease ? "on" : ""} role="radio" aria-checked={!d.decrease}
               onClick={() => edit((x) => ({ ...x, decrease: false }))}>{tr("appx.increase")}</button>
             <button className={d.decrease ? "on" : ""} role="radio" aria-checked={d.decrease}
               onClick={() => edit((x) => ({ ...x, decrease: true }))}>{tr("appx.decrease")}</button>
           </div>
         </Field>
-        <Field label={tr("appx.vat")}>
+        <Field label={tr("appx.vat")} group>
           <div className="ax-vat">
-            <div className="seg" role="radiogroup">
+            <div className="seg" role="radiogroup" aria-label={tr("appx.vat")}>
               {[8, 10].map((v) => (
                 <button key={v} className={d.vat === v ? "on" : ""} role="radio" aria-checked={d.vat === v}
                   onClick={() => edit((x) => ({ ...x, vat: v }))}>{v}%</button>
@@ -193,7 +244,7 @@ function ItemsCard({ d }: { d: Draft }) {
                 {ITEM_COLS.map((c) => (
                   <td key={c.k} className={c.cls}>
                     {c.k === "name" ? (
-                      <textarea rows={1} value={it.name} aria-label={`${tr(c.label)} ${i + 1}`}
+                      <textarea rows={1} value={it.name} aria-label={`${tr(c.label)} ${i + 1}`} placeholder={tr("appx.namePlaceholder")}
                         onChange={(e) => setItem(i, { name: e.target.value })} />
                     ) : (
                       <input type="text" value={String(it[c.k])} aria-label={`${tr(c.label)} ${i + 1}`}
@@ -205,16 +256,15 @@ function ItemsCard({ d }: { d: Draft }) {
                 <td className="c-price"><NumInput label={`${tr("appx.colPrice")} ${i + 1}`} value={it.price} onChange={(n) => setItem(i, { price: n })} /></td>
                 <td className="c-amount">{money(amount(it))}</td>
                 <td className="c-del">
-                  <button className="icon-btn" title={tr("appx.removeRow")} aria-label={tr("appx.removeRow")}
-                    onClick={() => edit((x) => ({ ...x, items: x.items.filter((_, j) => j !== i) }))}><X /></button>
+                  <button className="icon-btn" title={tr("appx.removeRow")} aria-label={`${tr("appx.removeRow")} ${i + 1}`}
+                    onClick={() => void removeRow(i)}><X /></button>
                 </td>
               </tr>
             ))}
-            {d.items.length === 0 && (
-              <tr><td colSpan={10} className="ax-empty-row muted">{tr("appx.noRows")}</td></tr>
-            )}
           </tbody>
         </table>
+        {/* Ngoài bảng (bảng rộng hơn khung khi cửa sổ hẹp → câu nằm giữa bảng sẽ bị cắt). */}
+        {d.items.length === 0 && <div className="ax-empty-rows muted">{tr("appx.noRows")}</div>}
       </div>
       <div className="ax-under">
         <button className="small" onClick={() => edit((x) => ({ ...x, items: [...x.items, blankItem()] }))}><Plus />{tr("appx.addRow")}</button>
@@ -265,7 +315,7 @@ function ValueCard({ d }: { d: Draft }) {
   const tr = useT();
   const after = valueAfter(d);
   return (
-    <Card n={3} title={tr("appx.value")} icon={<CircleCheck className="ax-ic-ok" />}>
+    <Card n={5} title={tr("appx.value")} icon={<CircleCheck className="ax-ic-ok" />}>
       <div className="ax-grid">
         <Field label={tr("appx.before", { n: d.number || "…" })}>
           <div className="ax-money"><NumInput label={tr("appx.before", { n: d.number })} value={d.valueBefore}
@@ -284,10 +334,12 @@ function BasesCard({ d }: { d: Draft }) {
   const tr = useT();
   const quick = useAppx((s) => s.quick);
   const left = quick.filter((q) => !d.bases.some((b) => b.trim() === q.trim()));
+  const filled = d.bases.filter((b) => b.trim());
   return (
-    <Card n={4} title={tr("appx.bases")} icon={<FileText className="ax-ic-muted" />}
+    <Card n={2} title={tr("appx.bases")} icon={<FileText className="ax-ic-muted" />} open={!filled.length}
+      summary={filled.length ? tr("appx.basesSummary", { count: filled.length }) : tr("appx.none")}
       extra={left.length > 0 && (
-        <Picker label={<><Plus />{tr("appx.quickBase")}</>} title={tr("appx.quickBase")} className="ax-quick"
+        <Picker label={<span className="ax-quick-label"><Plus />{tr("appx.quickBase")}</span>} title={tr("appx.quickBase")} className="ax-quick" fit
           items={left.map((q, i) => ({ id: String(i), label: q.length > 110 ? `${q.slice(0, 110)}…` : q }))}
           onPick={(id) => edit((x) => ({ ...x, bases: [...x.bases, left[Number(id)]] }))} />
       )}>
@@ -320,8 +372,11 @@ function PartyBox({ p, i }: { p: Party; i: number }) {
 
 function PartiesCard({ d }: { d: Draft }) {
   const tr = useT();
+  const who = d.parties.map((p) => [p.head, p.name].map((s) => s.trim()).filter(Boolean).join(": ")).filter(Boolean);
+  const named = d.parties.some((p) => p.name.trim());
   return (
-    <Card n={5} title={tr("appx.parties")} icon={<FileText className="ax-ic-muted" />}>
+    <Card n={3} title={tr("appx.parties")} icon={<FileText className="ax-ic-muted" />} open={!named}
+      summary={who.length ? who.join(" · ") : tr("appx.none")}>
       <div className="ax-parties">
         {d.parties.map((p, i) => <PartyBox key={i} p={p} i={i} />)}
       </div>
@@ -334,7 +389,10 @@ function TermsCard({ d }: { d: Draft }) {
   const tr = useT();
   const sign = (i: number, v: string) => edit((x) => ({ ...x, sign: [0, 1].map((j) => (j === i ? v : x.sign[j] ?? "")) }));
   return (
-    <Card n={6} title={tr("appx.terms")} icon={<FileText className="ax-ic-muted" />}>
+    <Card n={6} title={tr("appx.terms")} icon={<FileText className="ax-ic-muted" />} open={!d.terms.some((s) => s.trim())}
+      summary={tr("appx.termsSummary", {
+        count: d.terms.filter((s) => s.trim()).length, left: d.sign[0]?.trim() || "—", right: d.sign[1]?.trim() || "—",
+      })}>
       <LineList items={d.terms} prefix={(i) => `3.${i + 1}`} addLabel={tr("appx.addTerm")} removeLabel={tr("appx.removeTerm")}
         onChange={(terms) => edit((x) => ({ ...x, terms }))} />
       <div className="ax-sign">
@@ -398,11 +456,12 @@ function Editor({ d }: { d: Draft }) {
       <Banners />
       <div className="ax-scroll">
         <div className="ax-inner">
+          {/* Cùng thứ tự với phụ lục in ra: căn cứ → hai bên → Điều 1 → Điều 2 → Điều 3. */}
           <ContractCard d={d} />
-          <ItemsCard d={d} />
-          <ValueCard d={d} />
           <BasesCard d={d} />
           <PartiesCard d={d} />
+          <ItemsCard d={d} />
+          <ValueCard d={d} />
           <TermsCard d={d} />
         </div>
       </div>

@@ -4,7 +4,7 @@
 use super::text::{get, get_mut, para_text, PText};
 use super::xml::{El, Node};
 
-pub const AUTHOR: &str = "Văn Phòng";
+pub const AUTHOR: &str = "OfficeKit";
 
 pub struct Rev {
     pub next_id: u64,

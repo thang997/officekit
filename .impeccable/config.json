@@ -23,12 +23,12 @@
       },
       {
         "rule": "design-system-color",
-        "value": "#9aa1ab",
+        "value": "#555",
         "files": [
           "src/pages/review/review.css"
         ],
-        "createdAt": "2026-12-11T04:59:19.366Z",
-        "reason": "Trang giấy Word luôn trắng: màu giấy cố định (DESIGN.md, Quy tắc Giấy luôn trắng)"
+        "createdAt": "2026-12-14T02:30:00.000Z",
+        "reason": "Viền bảng trong trang giấy Word xem trước (giống Word, cố định ở cả hai theme — DESIGN.md, Quy tắc Giấy luôn trắng)"
       },
       {
         "rule": "design-system-color",

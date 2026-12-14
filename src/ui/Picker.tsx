@@ -15,13 +15,15 @@ export interface PickerItem {
  * chọn. Bàn phím: ↓/↑ trên nút mở bảng; trong bảng ↑/↓/Home/End, Enter chọn, Esc/Tab đóng và trả focus về nút.
  * Bảng tự đóng khi bấm ra ngoài (nghe `mousedown` ở capture phase — modal chặn bubble).
  */
-export function Picker({ label, items, onPick, title, disabled, className }: {
+export function Picker({ label, items, onPick, title, disabled, className, fit }: {
   label: ReactNode;
   items: PickerItem[];
   onPick: (id: string) => void;
   title?: string;
   disabled?: boolean;
   className?: string;
+  /** Nút rộng vừa nhãn (không theo mục dài nhất) — dùng khi nhãn cố định như "Chọn mẫu". */
+  fit?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; width: number; maxHeight: number } | null>(null);
@@ -96,7 +98,8 @@ export function Picker({ label, items, onPick, title, disabled, className }: {
   };
 
   // Bề rộng nút theo mục dài nhất (kẹp 28 ký tự) → chọn mục khác không làm nút co giãn.
-  const minCh = useMemo(() => Math.min(28, items.reduce((m, it) => Math.max(m, it.label.length), 0)), [items]);
+  // `fit`: nút chỉ mở danh sách mẫu (nhãn cố định) → rộng vừa nhãn.
+  const minCh = useMemo(() => (fit ? 0 : Math.min(28, items.reduce((m, it) => Math.max(m, it.label.length), 0))), [items, fit]);
 
   return (
     <div className={`picker ${className ?? ""}`} ref={box}>

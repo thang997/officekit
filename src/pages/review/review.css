@@ -84,7 +84,7 @@
 .rv-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
 .rv-issue { border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; cursor: pointer; flex-shrink: 0; }
 .rv-issue:hover { border-color: var(--border-strong); }
-.rv-issue.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.rv-issue.on { border-color: var(--accent); box-shadow: 0 0 0 var(--focus-ring-w) var(--accent-soft); }
 .rv-issue.skip { opacity: 0.65; }
 .rv-issue.fix { background: var(--ok-tint); border-color: var(--ok-border); }
 .rv-issue-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; line-height: 1.4; }

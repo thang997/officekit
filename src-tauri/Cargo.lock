@@ -3030,6 +3030,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "officekit"
+version = "0.1.2"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "der",
+ "ecdsa",
+ "futures-util",
+ "lopdf",
+ "p256",
+ "p384",
+ "pdfium-render",
+ "quick-xml 0.37.5",
+ "reqwest 0.12.28",
+ "rsa",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2 0.10.9",
+ "spki",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "tauri-plugin-process",
+ "tauri-plugin-single-instance",
+ "tauri-plugin-updater",
+ "tokio",
+ "underskrift",
+ "unicode-normalization",
+ "windows-sys 0.59.0",
+ "x509-cert",
+ "zip 2.6.1",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5558,42 +5594,6 @@ dependencies = [
  "js-sys",
  "serde_core",
  "wasm-bindgen",
-]
-
-[[package]]
-name = "vanphong"
-version = "0.1.2"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "chrono",
- "der",
- "ecdsa",
- "futures-util",
- "lopdf",
- "p256",
- "p384",
- "pdfium-render",
- "quick-xml 0.37.5",
- "reqwest 0.12.28",
- "rsa",
- "serde",
- "serde_json",
- "sha1",
- "sha2 0.10.9",
- "spki",
- "tauri",
- "tauri-build",
- "tauri-plugin-dialog",
- "tauri-plugin-process",
- "tauri-plugin-single-instance",
- "tauri-plugin-updater",
- "tokio",
- "underskrift",
- "unicode-normalization",
- "windows-sys 0.59.0",
- "x509-cert",
- "zip 2.6.1",
 ]
 
 [[package]]

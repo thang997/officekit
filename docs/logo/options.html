@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>OfficeKit — phương án logo</title>
+<style>
+  body { margin: 0; padding: 28px 32px; font: 14px "Segoe UI", sans-serif; background: #f5f6f8; color: #1d2330; width: 1240px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 22px; color: #5b6472; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 17px; margin: 0 0 2px; }
+  .card .note { color: #5b6472; margin: 0 0 14px; font-size: 13px; min-height: 36px; }
+  .row { display: flex; align-items: flex-end; gap: 16px; }
+  .big svg { width: 128px; height: 128px; display: block; }
+  .sizes { display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; }
+  .bar.light { background: #eef0f3; }
+  .bar.dark { background: #202020; color: #fff; }
+  .bar span { font-size: 12px; }
+  .s48 { width: 48px; height: 48px; } .s32 { width: 32px; height: 32px; } .s16 { width: 16px; height: 16px; }
+  .tag { display: inline-block; font-weight: 700; background: #1d2330; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>OfficeKit — chọn logo</h1>
+<p class="sub">Mỗi phương án hiện ở cỡ lớn, cỡ thanh tác vụ (48 / 32) và cỡ khay hệ thống (16), trên nền sáng và tối.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b86f5"/><stop offset="1" stop-color="#0f5bd8"/></linearGradient>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+    <linearGradient id="gInk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3445"/><stop offset="1" stop-color="#141a24"/></linearGradient>
+    <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5dfc"/><stop offset="1" stop-color="#3b2bc4"/></linearGradient>
+    <linearGradient id="gOrange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#e5531a"/></linearGradient>
+    <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22c55e"/><stop offset="1" stop-color="#15803d"/></linearGradient>
+
+    <!-- A: Hộp đồ nghề -->
+    <symbol id="A" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gBlue)"/>
+      <rect x="37" y="20" width="26" height="20" rx="6" fill="none" stroke="#fff" stroke-width="6"/>
+      <rect x="16" y="33" width="68" height="47" rx="9" fill="#fff"/>
+      <rect x="16" y="50" width="68" height="5" fill="#0f5bd8" opacity=".35"/>
+      <rect x="43" y="45" width="14" height="15" rx="3.5" fill="#f5b301"/>
+    </symbol>
+
+    <!-- B: OK = đã duyệt -->
+    <symbol id="B" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gTeal)"/>
+      <circle cx="33" cy="50" r="16" fill="none" stroke="#fff" stroke-width="9"/>
+      <path d="M58 30 V70 M58 52 L78 30 M64 46 L80 70" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- C: Chồng tài liệu -->
+    <symbol id="C" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gInk)"/>
+      <rect x="34" y="14" width="44" height="56" rx="6" fill="#e5484d" transform="rotate(12 56 42)"/>
+      <rect x="28" y="20" width="44" height="56" rx="6" fill="#3b86f5" transform="rotate(4 50 48)"/>
+      <path d="M22 28 a5 5 0 0 1 5 -5 H54 L66 35 V81 a5 5 0 0 1 -5 5 H27 a5 5 0 0 1 -5 -5 Z" fill="#fff"/>
+      <path d="M54 23 V35 H66 Z" fill="#c9d9f6"/>
+      <path d="M30 50 H58 M30 60 H58 M30 70 H48" stroke="#b4c3dc" stroke-width="4.5" stroke-linecap="round"/>
+    </symbol>
+
+    <!-- D: Giấy + ngòi bút -->
+    <symbol id="D" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gViolet)"/>
+      <path d="M22 22 a5 5 0 0 1 5 -5 H54 L68 31 V78 a5 5 0 0 1 -5 5 H27 a5 5 0 0 1 -5 -5 Z" fill="#fff"/>
+      <path d="M54 17 V31 H68 Z" fill="#d6d0ff"/>
+      <path d="M30 42 H58 M30 52 H52 M30 68 Q36 60 42 68 T54 68" fill="none" stroke="#b9b2e8" stroke-width="4.5" stroke-linecap="round"/>
+      <g transform="rotate(45 70 66)">
+        <rect x="63" y="38" width="14" height="22" rx="3" fill="#ffb020" stroke="#3b2bc4" stroke-width="3"/>
+        <path d="M63 60 H77 L70 80 Z" fill="#fff" stroke="#3b2bc4" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="70" cy="66" r="2.6" fill="#3b2bc4"/>
+      </g>
+    </symbol>
+
+    <!-- E: Kẹp hồ sơ có dấu tích -->
+    <symbol id="E" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gGreen)"/>
+      <rect x="22" y="20" width="56" height="64" rx="8" fill="#fff"/>
+      <rect x="36" y="13" width="28" height="15" rx="5" fill="#14532d"/>
+      <path d="M34 54 L45 65 L67 42" fill="none" stroke="#16a34a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- F: Chữ K cách điệu -->
+    <symbol id="F" viewBox="0 0 100 100">
+      <rect width="100" height="100" rx="22" fill="url(#gOrange)"/>
+      <rect x="27" y="20" width="14" height="60" rx="4" fill="#fff"/>
+      <path d="M41 56 L69 22" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+      <path d="M50 49 L72 78" stroke="#fff" stroke-width="14" stroke-linecap="round"/>
+      <circle cx="73" cy="24" r="0" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const OPTS = [
+    ["A", "Hộp đồ nghề", "Đúng nghĩa \"Kit\": một hộp gom đủ công cụ văn phòng. Xanh dương như hiện nay."],
+    ["B", "OK = đã duyệt", "Hai chữ đầu Office·Kit ghép thành \"OK\", nghĩa là \"ổn, đã duyệt\"."],
+    ["C", "Chồng tài liệu", "Ba tờ giấy xếp chồng: PDF (đỏ), Word (xanh), phụ lục. Nền than chì."],
+    ["D", "Giấy + ngòi bút", "Tờ giấy có chữ ký và ngòi bút: ký, soát, sửa văn bản. Nền tím."],
+    ["E", "Kẹp hồ sơ", "Bìa kẹp hồ sơ có dấu tích: hồ sơ đã soát xong. Nền xanh lá."],
+    ["F", "Chữ K", "Chữ K đậm, gọn, dễ nhận ở cỡ nhỏ. Nền cam nổi trên thanh tác vụ."],
+  ];
+  const use = (id, cls) => `<svg class="${cls}" viewBox="0 0 100 100"><use href="#${id}"/></svg>`;
+  document.getElementById("grid").innerHTML = OPTS.map(([id, name, note]) => `
+    <div class="card">
+      <h2><span class="tag">${id}</span>${name}</h2>
+      <p class="note">${note}</p>
+      <div class="row">
+        <div class="big">${use(id, "")}</div>
+        <div class="sizes">
+          <div class="bar light">${use(id, "s48")}${use(id, "s32")}${use(id, "s16")}<span>OfficeKit</span></div>
+          <div class="bar dark">${use(id, "s48")}${use(id, "s32")}${use(id, "s16")}<span>OfficeKit</span></div>
+        </div>
+      </div>
+    </div>`).join("");
+</script>
+</body>
+</html>

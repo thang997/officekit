@@ -41,7 +41,7 @@ pub fn init(app: &tauri::AppHandle) {
     if !files.is_empty() {
         app.state::<FileQueue>().pending.lock().unwrap().extend(files);
     }
-    // Bản cài: giữ Văn Phòng trong danh sách app mở được PDF (Open with / Settings → Default apps). Bản dev KHÔNG làm
+    // Bản cài: giữ OfficeKit trong danh sách app mở được PDF (Open with / Settings → Default apps). Bản dev KHÔNG làm
     // (sẽ trỏ đăng ký tới exe debug). Chạy nền — đọc/ghi registry không chặn lúc mở app.
     #[cfg(all(windows, not(debug_assertions)))]
     std::thread::spawn(|| {
@@ -147,7 +147,7 @@ pub async fn config_export(app: tauri::AppHandle, content: String, file_name: St
         app.dialog()
             .file()
             .set_title(title)
-            .set_file_name(if name.is_empty() { "vanphong-cai-dat.json".into() } else { name })
+            .set_file_name(if name.is_empty() { "officekit-cai-dat.json".into() } else { name })
             .add_filter("JSON", &["json"])
             .blocking_save_file()
     })

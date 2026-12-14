@@ -1142,7 +1142,7 @@ mod tests {
     }
 
     fn tmp(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("vanphong-test-{}-{}", std::process::id(), name));
+        let d = std::env::temp_dir().join(format!("officekit-test-{}-{}", std::process::id(), name));
         std::fs::create_dir_all(&d).unwrap();
         d
     }
@@ -1575,7 +1575,7 @@ mod tests {
         let before = view(&part(&src, "word/document.xml"), true);
         assert_eq!(view(&doc, true), "Công việc xử lý hồ sơ, lương được trả vào ngày 05.|");
         assert_eq!(view(&doc, false), before);
-        assert!(doc.contains(r#"w:author="Văn Phòng""#));
+        assert!(doc.contains(r#"w:author="OfficeKit""#));
         assert!(doc.contains("<w:delText"));
         assert!(doc.contains(r#"<w:bookmarkStart w:id="7" w:name="x"/>"#));
         // id chỗ sửa không trùng bookmark

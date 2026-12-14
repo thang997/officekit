@@ -141,6 +141,23 @@ pub fn install_on_exit(state: &UpdState) {
     let _ = update.restart_after_install(false).install(&bytes);
 }
 
+/// App đã đổi tên "VanPhong" → "OfficeKit": trình cài mới cài vào thư mục mới, bản cũ (`%LOCALAPPDATA%\VanPhong`) vẫn
+/// còn lối tắt Start Menu + mục trong Apps & features. Bản cài mới mở lên lần đầu → gỡ ngầm bản cũ bằng chính trình gỡ của
+/// nó (`/S`: không hỏi, không xoá dữ liệu — dữ liệu đã chép sang thư mục mới ở `pdf::migrate_data_dir`).
+#[cfg(all(windows, not(debug_assertions)))]
+pub fn remove_old_install() {
+    use std::os::windows::process::CommandExt;
+    let old = crate::pdf::old_data_dir();
+    let un = old.join("uninstall.exe");
+    if !un.is_file() || std::env::current_exe().is_ok_and(|e| e.starts_with(&old)) {
+        return;
+    }
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = std::process::Command::new(&un).arg("/S").creation_flags(CREATE_NO_WINDOW).spawn();
+    // Mục "Open with" trỏ exe cũ (bản mới tự đăng ký lại bằng officekit.exe).
+    crate::pdf::winreg::del_tree("Software\\Classes\\Applications\\vanphong.exe");
+}
+
 #[cfg(windows)]
 fn install_marker() -> std::path::PathBuf {
     crate::pdf::data_dir().join("update-installing")
@@ -176,7 +193,7 @@ pub fn defer_if_installing() {
     // Trình cài của tauri-plugin-updater tên `<app>-<version>-installer.exe` (thư mục tạm). Chờ nó xuất hiện tối đa 5s
     // (vừa tắt app xong mở lại ngay), rồi chờ nó chạy xong (tối đa 5 phút); bỏ mốc trước khi mở để không lặp lại.
     let script = format!(
-        "$f={{@(Get-Process -EA 0 | ? {{ $_.Name -like 'vanphong-*-installer' }}).Count -gt 0}}; \
+        "$f={{@(Get-Process -EA 0 | ? {{ $_.Name -like 'officekit-*-installer' -or $_.Name -like 'vanphong-*-installer' }}).Count -gt 0}}; \
          $d=(Get-Date).AddSeconds(5); while(-not (& $f) -and (Get-Date) -lt $d){{Start-Sleep -m 150}}; \
          $d=(Get-Date).AddMinutes(5); while((& $f) -and (Get-Date) -lt $d){{Start-Sleep -m 150}}; \
          Remove-Item -LiteralPath {} -EA 0; {}",

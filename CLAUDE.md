@@ -1,7 +1,9 @@
-# Văn Phòng (VanPhong)
+# OfficeKit (trước đây: Văn Phòng / VanPhong)
 
 App desktop cho **nhân viên văn phòng** (không phải lập trình viên): xem & kiểm chữ ký PDF, soát hợp đồng Word, tạo phụ lục hợp đồng.
 Giao tiếp với người dùng bằng tiếng Việt. Giao diện **song ngữ Việt / Anh** (mặc định tiếng Việt), chữ dễ hiểu, không thuật ngữ kỹ thuật.
+
+Đổi tên Văn Phòng → OfficeKit (12/2026). Giữ tên cũ ở chỗ nội bộ để máy đã cài không mất dữ liệu: identifier `vn.pontea.vanphong` (localStorage của WebView), khoá localStorage `vanphong.*`, khoá registry `Software\VanPhong` + ProgId `VanPhong.PDF` (giữ lựa chọn app mặc định mở PDF), key ký `~/.tauri/vanphong.key`. Dữ liệu app ở `%LOCALAPPDATA%/OfficeKit` (`pdf::migrate_data_dir` chuyển từ `VanPhong` lúc mở app); bản cài mới gỡ ngầm bản cài tên cũ (`update::remove_old_install`). exe: `officekit.exe`.
 
 Tách từ DevStation (D:\devstation): phần PDF chép sang (repo riêng, không dùng chung code). Sửa lỗi PDF ở một bên
 thì cân nhắc sửa cả bên kia.
@@ -38,7 +40,7 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 - Lựa chọn lưu localStorage `vanphong.theme` (`light` | `dark` | `system`); `system` theo `prefers-color-scheme` (đổi ngay khi
   Windows đổi). `public/theme-init.js` (script đồng bộ trong `<head>`; CSP chặn script inline) đặt `<html data-theme>` trước lần
   vẽ đầu; `initTheme()` thêm thanh tiêu đề native (`setTheme`, quyền `core:window:allow-set-theme`) + lệnh Rust `ui_theme_set`
-  (đổi màu nền cửa sổ + nhớ ở `%LOCALAPPDATA%/VanPhong/theme`; `files::apply_saved_theme` áp lúc setup → mở app theme tối
+  (đổi màu nền cửa sổ + nhớ ở `%LOCALAPPDATA%/OfficeKit/theme`; `files::apply_saved_theme` áp lúc setup → mở app theme tối
   không nháy nền sáng).
 - **Mọi màu trong CSS đi qua biến** ở `src/styles.css` (khối `:root` + `:root[data-theme="dark"]`, thêm màu mới thì khai báo ở
   CẢ HAI). Nút chính dùng `--accent-solid` + `--on-solid` (chữ trắng ≥4.5:1), chữ/link dùng `--accent`. Trạng thái: `--ok/-soft/-tint/-text/-border`
@@ -50,19 +52,20 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 - Giao diện (3 thẻ có ảnh xem trước), Ngôn ngữ, Phím tắt (`ShortcutTable`), Giới thiệu (version `getVersion()` + "Kiểm tra
   cập nhật"), Dữ liệu (xuất/nhập cài đặt).
 - **Bảng phím tắt** `src/ui/ShortcutsSheet.tsx`: F1 ở mọi trang mở hộp thoại; thêm phím tắt mới thì ghi vào `SHORTCUT_GROUPS` (khoá `keys.*`).
-- **Xuất / nhập cài đặt** `src/ui/configTransfer.ts`: dump toàn bộ localStorage ra JSON `{app:"VanPhong",format:1,data}`; hộp thoại
+- **Xuất / nhập cài đặt** `src/ui/configTransfer.ts`: dump toàn bộ localStorage ra JSON `{app:"OfficeKit",format:1,data}` (nhập vẫn nhận file cũ `app:"VanPhong"`); hộp thoại
   Lưu/Mở do Rust mở (`files::config_export` / `config_import`). Nhập: hỏi xác nhận → ghi đè khoá trùng → `location.reload()`.
   Không gồm chứng thư tin cậy (Rust lưu `pdf-trust.json`).
 
 ## Tự cập nhật (tauri-plugin-updater) — port từ DevStation
-- App đọc `https://github.com/thang997/vanphong/releases/latest/download/latest.json` (repo phải public), kiểm chữ ký bằng
+- App đọc `https://github.com/thang997/officekit/releases/latest/download/latest.json` (repo phải public), kiểm chữ ký bằng
   `plugins.updater.pubkey` trong `tauri.conf.json`; `bundle.createUpdaterArtifacts: true`; NSIS `installMode: "quiet"`.
+  Repo cũ tên `thang997/vanphong` (đổi 12/2026): bản ≤0.1.2 vẫn đọc URL cũ nhờ GitHub tự chuyển hướng → KHÔNG tạo lại repo tên `vanphong`.
 - **Private key: `~/.tauri/vanphong.key` (không mật khẩu), NGOÀI repo** (`*.key` đã gitignore); public key `~/.tauri/vanphong.key.pub`.
   Mất khoá = máy đã cài không nhận cập nhật nữa → phải sao lưu.
 - `src-tauri/src/update.rs` giữ bản đã tải phía Rust: `update_check` (UI gọi 3s sau khi mở + mỗi 30 phút, `startUpdater()` ở
   App; bỏ qua ở `app:dev`) tải ngầm → phát `vp-update` → nút "Có bản mới vX" → hộp thoại ghi chú: **Khởi động lại ngay**
   (`update_install`) / **Để sau** = tắt hẳn app là cài (`install_on_exit` ở `RunEvent::Exit`). `defer_if_installing()` chạy đầu
-  `main` (chỉ bản cài): mở lại app khi trình cài ngầm (`vanphong-*-installer`) chưa xong → chờ rồi mở bản mới, không nháy cửa sổ.
+  `main` (chỉ bản cài): mở lại app khi trình cài ngầm (`officekit-*-installer`, cả tên cũ `vanphong-*-installer`) chưa xong → chờ rồi mở bản mới, không nháy cửa sổ.
   UI: `src/ui/updater.tsx`. Quyền: `updater:default`, `process:allow-restart`.
 - Phát hành: `npm run ship -- --notes-file <file>` (chỉ trên `main`: tăng version ở tauri.conf.json + package.json +
   package-lock.json + Cargo.toml → test → commit + push → `release.mjs`), hoặc tăng version tay rồi
@@ -70,8 +73,13 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
   `GITHUB_TOKEN` hoặc `~/.tauri/github-token` thì tự tạo GitHub Release `v<version>` + upload, không thì upload tay, KHÔNG tick pre-release).
 - Bản 0.1.0 chưa có updater → máy cài 0.1.0 phải cài tay bản kế tiếp một lần.
 
+## Khay hệ thống — `src-tauri/src/tray.rs`, `src/ui/tray.ts` (theo DevStation)
+- Bấm X = ẩn cửa sổ xuống khay (`on_window_event` chặn `CloseRequested`), app vẫn chạy; bấm icon = hiện lại. Tắt hẳn: menu chuột phải → "Thoát OfficeKit" (bản cập nhật "Để sau" cài lúc thoát).
+- Menu: Mở OfficeKit · các trang (phát `vp-tray-go` → `useNav.go`) · "Bấm X = thu xuống khay" (lưu `<data>/tray.json`) · "Khởi động cùng Windows" (chỉ bản cài, HKCU Run `OfficeKit` với `--tray` → mở ẩn) · Thoát. Chữ menu ở Rust theo ngôn ngữ app (`tray_set_lang`).
+- Cửa sổ `main` khai báo `visible: false`; setup hiện nó trừ khi có `--tray`.
+
 ## Icon
-- `npm run icons` (`scripts/make-icons.mjs`, vẽ bằng code: ô vuông xanh dương + tờ giấy gấp góc + dấu tích xanh lá) sinh
+- `npm run icons` (`scripts/make-icons.mjs`, vẽ bằng code: chồng tài liệu không nền — tờ đỏ, tờ xanh, tờ trắng gấp góc viền tối; bản thiết kế `docs/logo/c-variants.html`, phương án C0) sinh
   `src-tauri/icons/*` (ico, png, icns) + `public/favicon.png` (cũng là logo ở menu trái và Cài đặt).
 
 ## Cấu trúc
@@ -99,7 +107,7 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 - Dùng PDFium (crate `pdfium-render`, gọi thẳng hàm `FPDF_*`, khoá chung `GATE`). `pdfium.dll` (bblanchon/pdfium-binaries
   chromium/8179, kiểm SHA-256) do `scripts/get-pdfium.mjs` tải về `src-tauri/pdfium/` (gitignore; chạy ở postinstall,
   beforeDev/BuildCommand), đóng gói qua `bundle.resources` kèm `pdfium-LICENSE.txt`.
-- Sửa từng dòng (không dàn lại đoạn). Danh sách sửa luôn áp lại từ file gốc → bản xem trước ở `%TEMP%\vanphong-pdf\edit-*.pdf`;
+- Sửa từng dòng (không dàn lại đoạn). Danh sách sửa luôn áp lại từ file gốc → bản xem trước ở `%TEMP%\officekit-pdf\edit-*.pdf`;
   Hoàn tác = bỏ sửa cuối rồi áp lại. Mỗi sửa tìm lại dòng bằng chữ cũ + vị trí.
 - Font: ưu tiên dùng lại object chữ gốc của dòng (giữ font nhúng; mã ký tự lấy từ ToUnicode đảo ngược → `FPDFText_SetCharcodes`,
   vì `SetText` không mã hoá được tiếng Việt vào font Identity-H của Word). Không được thì nhúng font Windows cùng họ, **đổi tên

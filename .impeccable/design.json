@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-11T05:01:27.917Z",
-  "title": "Design System: Văn Phòng",
+  "title": "Design System: OfficeKit",
   "extensions": {
     "colorMeta": {
       "accent": {
@@ -211,7 +211,7 @@
   ],
   "narrative": {
     "northStar": "Bàn làm việc gọn gàng",
-    "overview": "Văn Phòng là một bàn làm việc sạch: nền xám nhạt như mặt bàn, trên đó là những tấm thẻ trắng bo góc mềm, mỗi thẻ là một việc. Giấy tờ luôn trắng như giấy thật. Giao diện vận hành: cá tính nằm ở sự chính xác và tiết chế.",
+    "overview": "OfficeKit là một bàn làm việc sạch: nền xám nhạt như mặt bàn, trên đó là những tấm thẻ trắng bo góc mềm, mỗi thẻ là một việc. Giấy tờ luôn trắng như giấy thật. Giao diện vận hành: cá tính nằm ở sự chính xác và tiết chế.",
     "keyCharacteristics": [
       "Thẻ trắng bo mềm trên nền xám nhạt; trang giấy luôn trắng.",
       "Một màu nhấn xanh dương; đỏ PDF và xanh Word chỉ để nhận diện loại file.",

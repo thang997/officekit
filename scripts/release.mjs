@@ -16,7 +16,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFi
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const REPO = "thang997/vanphong";
+const REPO = "thang997/officekit";
 const root = resolve(import.meta.dirname, "..");
 const conf = JSON.parse(readFileSync(join(root, "src-tauri/tauri.conf.json"), "utf8"));
 const version = conf.version;
@@ -26,7 +26,7 @@ const argv = process.argv.slice(2);
 const flag = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 // --notes-file <file>: ghi chú nhiều dòng (npm trên Windows chạy qua cmd.exe, cmd cắt đối số --notes ở dấu xuống dòng).
 const notesFile = flag("--notes-file");
-const notes = (notesFile ? readFileSync(resolve(notesFile), "utf8").trim() : flag("--notes")) ?? `Văn Phòng ${tag}`;
+const notes = (notesFile ? readFileSync(resolve(notesFile), "utf8").trim() : flag("--notes")) ?? `OfficeKit ${tag}`;
 const skipBuild = argv.includes("--skip-build");
 
 const keyPath = process.env.TAURI_SIGNING_PRIVATE_KEY_PATH ?? join(homedir(), ".tauri", "vanphong.key");
@@ -104,7 +104,7 @@ const gh = async (url, init = {}) => {
 console.log(`▶ Tạo GitHub Release ${tag} …`);
 const rel = await gh(`https://api.github.com/repos/${REPO}/releases`, {
   method: "POST",
-  body: JSON.stringify({ tag_name: tag, target_commitish: "main", name: `Văn Phòng ${tag}`, body: notes, draft: false, prerelease: false }),
+  body: JSON.stringify({ tag_name: tag, target_commitish: "main", name: `OfficeKit ${tag}`, body: notes, draft: false, prerelease: false }),
 });
 const uploadBase = rel.upload_url.replace(/\{.*\}$/, "");
 for (const [name, type] of [[setup, "application/octet-stream"], ["latest.json", "application/json"]]) {

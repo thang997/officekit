@@ -1,5 +1,5 @@
 [package]
-name = "vanphong"
+name = "officekit"
 version = "0.1.2"
 edition = "2021"
 license = "LicenseRef-Proprietary"
@@ -9,7 +9,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-dialog = "2"
 # Mở file từ Explorer khi app đang chạy → chuyển sang tiến trình đang chạy.
 tauri-plugin-single-instance = "2"
@@ -49,7 +49,7 @@ windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Securit
 [profile.dev.package."*"]
 opt-level = 2
 
-[profile.dev.package.vanphong]
+[profile.dev.package.officekit]
 debug = "line-tables-only"
 
 [profile.release]

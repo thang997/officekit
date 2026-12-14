@@ -189,25 +189,61 @@ fn cert_out(der: &[u8], trusted: &[Vec<u8>]) -> Option<CertOut> {
 
 // ───────────────────────── danh sách Trust của app ─────────────────────────
 
+/// Thư mục dữ liệu của app (theme, danh sách tin cậy, MuPDF tải về…). Tên cũ "VanPhong" → dời bằng `migrate_data_dir`.
 pub(crate) fn data_dir() -> std::path::PathBuf {
+    data_dir_named("OfficeKit", "officekit")
+}
+
+fn data_dir_named(win_mac: &str, unix: &str) -> std::path::PathBuf {
     #[cfg(windows)]
     if let Some(p) = std::env::var_os("LOCALAPPDATA") {
-        return std::path::PathBuf::from(p).join("VanPhong");
+        return std::path::PathBuf::from(p).join(win_mac);
     }
     #[cfg(target_os = "macos")]
     if let Some(h) = std::env::var_os("HOME") {
-        return std::path::PathBuf::from(h).join("Library/Application Support/VanPhong");
+        return std::path::PathBuf::from(h).join("Library/Application Support").join(win_mac);
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Some(x) = std::env::var_os("XDG_DATA_HOME") {
-            return std::path::PathBuf::from(x).join("vanphong");
+            return std::path::PathBuf::from(x).join(unix);
         }
         if let Some(h) = std::env::var_os("HOME") {
-            return std::path::PathBuf::from(h).join(".local/share/vanphong");
+            return std::path::PathBuf::from(h).join(".local/share").join(unix);
         }
     }
-    std::env::temp_dir().join("vanphong")
+    let _ = win_mac;
+    std::env::temp_dir().join(unix)
+}
+
+/// Thư mục dữ liệu khi app còn tên "Văn Phòng" (≤ 0.1.x). Trên Windows đây cũng là thư mục cài của bản cũ.
+pub(crate) fn old_data_dir() -> std::path::PathBuf {
+    data_dir_named("VanPhong", "vanphong")
+}
+
+/// Lúc mở app: chuyển dữ liệu từ thư mục tên cũ sang thư mục mới (mục nào bên mới chưa có). File nhỏ (theme, danh sách
+/// tin cậy) thì CHÉP — bản cũ nếu còn mở vẫn đủ dữ liệu; thư mục (MuPDF tải về) thì dời. Không đụng file của bản cài
+/// cũ (exe, uninstall.exe, pdfium) — trình gỡ của bản cũ tự xoá.
+pub(crate) fn migrate_data_dir() {
+    const KEEP: &[&str] = &["vanphong.exe", "uninstall.exe", "pdfium.dll", "pdfium-LICENSE.txt", "update-installing"];
+    let (old, new) = (old_data_dir(), data_dir());
+    let Ok(rd) = std::fs::read_dir(&old) else { return };
+    let _ = std::fs::create_dir_all(&new);
+    for e in rd.flatten() {
+        let name = e.file_name();
+        if KEEP.iter().any(|k| name.eq_ignore_ascii_case(k)) {
+            continue;
+        }
+        let to = new.join(&name);
+        if to.exists() {
+            continue;
+        }
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            let _ = std::fs::rename(e.path(), to);
+        } else {
+            let _ = std::fs::copy(e.path(), to);
+        }
+    }
 }
 
 fn trust_file() -> std::path::PathBuf {
@@ -1107,7 +1143,10 @@ pub(crate) mod winreg {
     use super::wide;
     use windows_sys::Win32::System::Registry::*;
 
+    /// ProgId / khoá registry giữ tên cũ "VanPhong" (app đã đổi tên thành OfficeKit) để máy đã chọn app làm mặc định
+    /// mở PDF (UserChoice trỏ ProgId) không mất lựa chọn. Chỉ tên hiển thị đổi.
     pub const PROGID: &str = "VanPhong.PDF";
+    pub const APP_NAME: &str = "OfficeKit";
     /// Giá trị trong HKCU\Software\VanPhong: "1" = người dùng đã bấm "Gỡ đăng ký" → không tự đăng ký lại.
     pub const OPT_OUT: &str = "PdfUnregistered";
 
@@ -1118,15 +1157,15 @@ pub(crate) mod winreg {
         set(&format!("Software\\Classes\\{PROGID}"), None, "PDF Document")?;
         set(&format!("Software\\Classes\\{PROGID}"), Some("FriendlyTypeName"), "PDF Document")?;
         set(&format!("Software\\Classes\\{PROGID}\\DefaultIcon"), None, &format!("\"{exe}\",0"))?;
-        set(&format!("Software\\Classes\\{PROGID}\\Application"), Some("ApplicationName"), "Văn Phòng")?;
+        set(&format!("Software\\Classes\\{PROGID}\\Application"), Some("ApplicationName"), APP_NAME)?;
         set(&format!("Software\\Classes\\{PROGID}\\shell\\open\\command"), None, &open)?;
         set("Software\\Classes\\.pdf\\OpenWithProgids", Some(PROGID), "")?;
-        let exe_name = std::path::Path::new(exe).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "vanphong.exe".into());
-        set(&format!("Software\\Classes\\Applications\\{exe_name}"), Some("FriendlyAppName"), "Văn Phòng")?;
+        let exe_name = std::path::Path::new(exe).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "officekit.exe".into());
+        set(&format!("Software\\Classes\\Applications\\{exe_name}"), Some("FriendlyAppName"), APP_NAME)?;
         set(&format!("Software\\Classes\\Applications\\{exe_name}\\SupportedTypes"), Some(".pdf"), "")?;
         set(&format!("Software\\Classes\\Applications\\{exe_name}\\shell\\open\\command"), None, &open)?;
-        set("Software\\VanPhong\\Capabilities", Some("ApplicationName"), "Văn Phòng")?;
-        set("Software\\VanPhong\\Capabilities", Some("ApplicationDescription"), "Văn Phòng — xem và kiểm chữ ký PDF")?;
+        set("Software\\VanPhong\\Capabilities", Some("ApplicationName"), APP_NAME)?;
+        set("Software\\VanPhong\\Capabilities", Some("ApplicationDescription"), "OfficeKit — xem và kiểm chữ ký PDF")?;
         set("Software\\VanPhong\\Capabilities\\FileAssociations", Some(".pdf"), PROGID)?;
         set("Software\\RegisteredApplications", Some("VanPhong"), "Software\\VanPhong\\Capabilities")?;
         notify();
@@ -1143,6 +1182,7 @@ pub(crate) mod winreg {
         let want = format!("\"{exe}\" \"%1\"");
         let ok = get(&format!("Software\\Classes\\{PROGID}\\shell\\open\\command"), None).is_some_and(|c| c.eq_ignore_ascii_case(&want))
             && get("Software\\RegisteredApplications", Some("VanPhong")).is_some()
+            && get("Software\\VanPhong\\Capabilities", Some("ApplicationName")).as_deref() == Some(APP_NAME)
             && get("Software\\VanPhong\\Capabilities\\FileAssociations", Some(".pdf")).is_some();
         if !ok {
             let _ = write_registration(exe);

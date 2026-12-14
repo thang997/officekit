@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>OfficeKit — logo C, các nền</title>
+<style>
+  body { margin: 0; padding: 28px 32px; font: 14px "Segoe UI", sans-serif; background: #f5f6f8; color: #1d2330; width: 1240px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 22px; color: #5b6472; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card { background: #fff; border-radius: 14px; padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 17px; margin: 0 0 12px; }
+  .row { display: flex; align-items: flex-end; gap: 16px; }
+  .big svg { width: 128px; height: 128px; display: block; }
+  .sizes { display: flex; flex-direction: column; gap: 8px; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; }
+  .bar.light { background: #eef0f3; }
+  .bar.dark { background: #202020; color: #fff; }
+  .bar span { font-size: 12px; }
+  .s48 { width: 48px; height: 48px; } .s32 { width: 32px; height: 32px; } .s16 { width: 16px; height: 16px; }
+  .tag { display: inline-block; font-weight: 700; background: #1d2330; color: #fff; border-radius: 6px; padding: 1px 8px; margin-right: 6px; }
+</style>
+</head>
+<body>
+<h1>Logo C — chọn nền</h1>
+<p class="sub">Cùng hình chồng tài liệu, khác nền. Cỡ lớn, thanh tác vụ (48 / 32) và khay hệ thống (16), trên nền sáng và tối.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="gTeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0e7490"/></linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b86f5"/><stop offset="1" stop-color="#0f5bd8"/></linearGradient>
+    <linearGradient id="gViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d5dfc"/><stop offset="1" stop-color="#3b2bc4"/></linearGradient>
+
+    <!-- Chồng tài liệu cỡ thường (trong ô nền) -->
+    <g id="stack">
+      <rect x="34" y="14" width="44" height="56" rx="6" fill="#e5484d" transform="rotate(12 56 42)"/>
+      <rect x="28" y="20" width="44" height="56" rx="6" fill="#3b86f5" transform="rotate(4 50 48)"/>
+      <path d="M22 28 a5 5 0 0 1 5 -5 H54 L66 35 V81 a5 5 0 0 1 -5 5 H27 a5 5 0 0 1 -5 -5 Z" fill="#fff" stroke="var(--edge, none)" stroke-width="2"/>
+      <path d="M54 23 V35 H66 Z" fill="#c9d9f6"/>
+      <path d="M30 50 H58 M30 60 H58 M30 70 H48" stroke="#b4c3dc" stroke-width="4.5" stroke-linecap="round"/>
+    </g>
+    <!-- Không nền: phóng to cho đầy ô, giấy trước có viền tối để nổi trên nền trắng -->
+    <g id="stackBig">
+      <rect x="40" y="4" width="50" height="66" rx="7" fill="#e5484d" transform="rotate(12 65 37)"/>
+      <rect x="27" y="10" width="50" height="66" rx="7" fill="#3b86f5" transform="rotate(4 52 43)"/>
+      <path d="M12 22 a6 6 0 0 1 6 -6 H50 L64 30 V88 a6 6 0 0 1 -6 6 H18 a6 6 0 0 1 -6 -6 Z" fill="#fff" stroke="#2b3445" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M50 16 V30 H64 Z" fill="#c9d9f6" stroke="#2b3445" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M22 48 H54 M22 60 H54 M22 72 H42" stroke="#9aa8c0" stroke-width="5" stroke-linecap="round"/>
+    </g>
+
+    <symbol id="C0" viewBox="0 0 100 100"><use href="#stackBig"/></symbol>
+    <symbol id="C1" viewBox="0 0 100 100">
+      <rect x="1" y="1" width="98" height="98" rx="22" fill="#fff" stroke="#d5dae2" stroke-width="2"/>
+      <use href="#stack" style="--edge:#d5dae2"/>
+    </symbol>
+    <symbol id="C2" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#dde8fb"/><use href="#stack"/></symbol>
+    <symbol id="C3" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="url(#gTeal)"/><use href="#stack"/></symbol>
+    <symbol id="C4" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="url(#gViolet)"/><use href="#stack"/></symbol>
+    <symbol id="C5" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#f5b301"/><use href="#stack"/></symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const OPTS = [["C0", "Không nền"], ["C1", "Nền trắng"], ["C2", "Nền xanh nhạt"], ["C3", "Nền xanh ngọc"], ["C4", "Nền tím"], ["C5", "Nền vàng"]];
+  const use = (id, cls) => `<svg class="${cls}" viewBox="0 0 100 100"><use href="#${id}"/></svg>`;
+  document.getElementById("grid").innerHTML = OPTS.map(([id, name]) => `
+    <div class="card">
+      <h2><span class="tag">${id}</span>${name}</h2>
+      <div class="row">
+        <div class="big">${use(id, "")}</div>
+        <div class="sizes">
+          <div class="bar light">${use(id, "s48")}${use(id, "s32")}${use(id, "s16")}<span>OfficeKit</span></div>
+          <div class="bar dark">${use(id, "s48")}${use(id, "s32")}${use(id, "s16")}<span>OfficeKit</span></div>
+        </div>
+      </div>
+    </div>`).join("");
+</script>
+</body>
+</html>

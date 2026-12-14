@@ -9,6 +9,7 @@ mod pdfedit;
 mod pdfsig;
 mod pdftext;
 mod procjob;
+mod tray;
 mod update;
 
 use tauri::Manager;
@@ -29,10 +30,33 @@ fn main() {
         .plugin(tauri_plugin_process::init())
         .manage(files::FileQueue::default())
         .manage(update::UpdState::default())
+        .manage(tray::TrayState::default())
         .setup(|app| {
+            // Đổi tên Văn Phòng → OfficeKit: chuyển dữ liệu sang thư mục mới TRƯỚC khi đọc theme; bản cài thì gỡ ngầm bản cũ.
+            pdf::migrate_data_dir();
+            #[cfg(all(windows, not(debug_assertions)))]
+            update::remove_old_install();
             files::init(app.handle());
             files::apply_saved_theme(app.handle());
+            // Cửa sổ main khai báo isible: false (tauri.conf.json): Windows tự chạy lúc đăng nhập với --tray → ở ẩn
+            // dưới khay; mở bình thường → hiện ngay.
+            if !std::env::args().any(|a| a == tray::ARG_TRAY) {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.show();
+                }
+            }
+            // Icon khay: bấm X = thu xuống khay, menu chuột phải (mở trang, thoát…). Lỗi → chạy như cũ (X là thoát).
+            if let Err(e) = tray::init(app.handle()) {
+                eprintln!("tray: {e}");
+            }
             Ok(())
+        })
+        .on_window_event(|window, ev| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = ev {
+                if tray::on_close_requested(window) {
+                    api.prevent_close();
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             docx::docx_analyze,
@@ -56,6 +80,7 @@ fn main() {
             update::update_status,
             update::update_check,
             update::update_install,
+            tray::tray_set_lang,
             // PDF (pdf.rs): đọc, kiểm chữ ký, danh sách tin cậy, app PDF mặc định.
             pdf::pdf_read,
             pdf::pdf_verify,
@@ -78,7 +103,7 @@ fn main() {
             mupdf::mupdf_cancel,
         ])
         .build(tauri::generate_context!())
-        .expect("không khởi động được Văn Phòng")
+        .expect("không khởi động được OfficeKit")
         .run(|app, ev| {
             // Đã tải sẵn bản mới mà chọn "Để sau" → tắt hẳn app là cài luôn (không mở lại app).
             if let tauri::RunEvent::Exit = ev {

@@ -1,31 +1,46 @@
 # Báo cáo rà soát giao diện — Văn Phòng
 
-**Thời điểm:** 11/12/2026 · **Chế độ:** khởi tạo (sinh DESIGN.md rồi rà soát toàn dự án)
-**Phạm vi:** `src/**/*.{css,tsx}`, `index.html`, `public/theme-init.js`
-**Cách kiểm:** trình dò tự động của impeccable (`impeccable detect`, 0 phát hiện), đọc mã, đo độ tương phản, chụp màn hình app đang chạy (Trang chủ, PDF, Soát văn bản, Cài đặt; sáng + tối; 1280 × 820).
+**Thời điểm:** 14/12/2026 · **Chế độ:** kiểm tra (đã có DESIGN.md, không có thay đổi chưa commit)
+**Phạm vi:** toàn dự án, tập trung vào phần viết sau lần rà trước (11/12/2026): trang **Tạo phụ lục** (`src/pages/appendix/`), chế độ **Sửa chữ PDF** (`src/pages/pdf/EditText.tsx`, `PdfView.tsx`, `pdf.css`), vùng chữ ký trên trang PDF, nút **Thu gọn / Mở rộng menu** (`src/App.tsx`).
+**Cách kiểm:**
+- trình dò tự động của impeccable trên mã nguồn và trên app đang chạy;
+- đọc mã, đo độ tương phản các màu mới;
+- chụp màn hình app ở 900 × 600 và 1280 × 820, theme tối và sáng;
+- một lượt đánh giá trải nghiệm độc lập.
 
-## Kết quả sửa (11/12/2026) — đã sửa cả 13 mục
+Lượt đánh giá trải nghiệm chạy sau khi trình dò đã chạy ở luồng chính, nên không hoàn toàn tách biệt.
+
+## Kết quả sửa (14/12/2026) — đã sửa cả 15 mục
 
 | # | Đã làm |
 |---|---|
-| 1 | Thêm `--pdf-solid` / `--word-solid` (tối: `#c93a33` 5.08:1, `#2f6fe0` 4.70:1) cho nhãn PDF/DOCX và ô icon thẻ việc. |
-| 2 | Bỏ `Modal` + `Confirm` riêng của Soát văn bản; `ui/Modal` thêm `footer`, `confirmDialog` nhận lời nhắn có chữ đậm. Hộp "Đổi mẫu" và hỏi "Đóng file?" dùng hộp chung. |
-| 3 | Biến `--input-border` (sáng `#8a929c` 3.15:1, tối `#6e7787` 3.49:1) cho ô nhập và ô tìm PDF. |
-| 4 | Component `ui/RecentList.tsx` dùng ở Trang chủ, PDF, Soát văn bản: hàng = nút mở + nút bỏ (hết lồng nút), Enter/Space/↑/↓/Home/End/Delete. |
-| 5 | Component `ui/EmptyHero.tsx` + lớp `.empty-page/.empty-inner`: hai màn hình trống cùng bố cục, cùng bề rộng 820px; trang Soát văn bản có nút bỏ khỏi danh sách gần đây. |
-| 6 | Lớp chung `.file-tabs pdf|docx` + `.file-tab`; tab Soát văn bản thêm ←/→, Delete, chuột giữa như PDF; nút "Mở thêm" có chữ ở cả hai trang. |
-| 7 | Ô "Giãn dòng" dùng `Picker`; Esc trong bảng chọn chỉ đóng bảng, không đóng hộp thoại. |
-| 8 | Biến `--fs-*` (8 bậc); không còn `font-size` viết bằng số trong CSS. |
-| 9 | Nút "Đặt làm app mở PDF mặc định" hạ thành nút thường. |
-| 10 | `prefers-reduced-motion`: tắt chuyển động trang trí, giữ vòng xoay và thanh tiến trình. |
-| 11 | `--placeholder` sáng `#6a737d` (4.82:1). |
-| 12 | Gộp khai báo trùng của `.rv-mark.on`. |
-| 13 | Lớp `input.input-compact` / `input.input-bare`; bỏ hết `!important` đè ô nhập. |
-| — | Biến bo góc `--radius-paper/tag/xs/sm/radius/lg/xl/pill`, `--accent-glow`; không còn bo góc viết bằng số (trừ ảnh xem trước theme). |
+| 1 | Bấm vào dòng PDF: con trỏ đặt đúng chỗ bấm (đo theo phông của ô gõ). Mở bằng phím thì con trỏ ở cuối dòng. Không còn chọn cả dòng. Thêm `focus({ preventScroll })` để ô gõ không lệch khỏi dòng khi dòng nằm sát mép. |
+| 2 | Ô trong bảng hàng hoá có viền `input-border` ngay lúc nghỉ; ô Nội dung có chữ gợi ý "Nhập nội dung…". |
+| 3 | Vùng PDF < 1000px: vào Sửa chữ thì tạm đóng bảng bên (thoát sửa thì mở lại, không ghi nhớ). Hướng dẫn gộp vào thanh sửa, thành một dòng cắt bớt khi hẹp. Dải thông tin chỉ còn khi file có chữ ký số. |
+| 4 | Nút xoá dòng luôn thấy (mờ 50%). Dòng đã có nội dung thì hỏi xác nhận; dòng trống xoá ngay. Đoạn căn cứ / điều khoản có chữ cũng hỏi trước khi bỏ. |
+| 5 | Bảng hàng hoá: độ rộng cột cố định. Cột KL / Đơn giá / Thành tiền / Xoá ghim bên phải khi cuộn ngang. Câu "Chưa có dòng nào" đưa ra dưới bảng, không bị cắt nữa. |
+| 6 | `Field` có kiểu `group` (`div role="group" aria-labelledby`) cho nhóm Tăng/Giảm và 8%/10%; `radiogroup` có `aria-label`. |
+| 7 | Dòng đã sửa được tô nhạt cố định trên trang (`.pdf-edit-line.edited`), nhãn đọc màn hình "Dòng đã sửa: …". |
+| 8 | Thanh sửa: "Hoàn tác" và "Thoát" là nút có chữ; bỏ tiêu đề "Sửa chữ" lặp lại. Chữ phụ trên thanh dùng `info-text`. |
+| 9 | Thẻ theo thứ tự văn bản in ra: Hợp đồng gốc → Căn cứ → Hai bên → Điều 1 → Điều 2 → Điều 3. Căn cứ, Hai bên, Điều khoản chung thu gọn được (một dòng tóm tắt + nút "Sửa"); đã có nội dung thì thu gọn sẵn. |
+| 10 | Nút "Mở rộng" ở menu thu gọn có chữ nhỏ như các mục khác, thêm `aria-label`. |
+| 11 | Ctrl+Z chỉ hoàn tác khi đã có dòng sửa và không đang chạy. |
+| 12 | Bỏ `!important` ở `appendix.css` (thêm tuỳ chọn `fit` cho `Picker`) và ở `pdf.css` (biểu tượng chữ ký trong dải thông báo). |
+| 13 | Biến `--font-mono` (dùng cho `.mono` và hộp dán), `--focus-ring-w` (thay 7 chỗ viết `3px`). |
+| 14 | Khoảng cách về nhịp 4/8 (thanh sửa, cột Thành tiền, nút Thêm căn cứ chỉ thụt khi có danh sách); ô "Trước khi ký" rộng tối đa 240px; tiêu đề cột thẳng hàng. |
+| 15 | DESIGN.md cập nhật: màu `appx` / `paper*`, menu do người dùng chọn, lưới 240px, trang biểu mẫu, thanh chế độ, bảng nhập liệu, trường nhóm, `Picker fit`, quy ước xoá phải hỏi, không dùng `!important`. `.impeccable/config.json`: ngoại lệ `#555` (viền bảng trong giấy). |
 
-Kiểm lại: `npm run build` qua, `npm test` 7/7 qua, `impeccable detect src` 0 phát hiện (màu giấy, icon toast, ảnh xem trước theme ghi ngoại lệ có lý do trong `.impeccable/config.json`), chụp màn hình Trang chủ / PDF (trống + mở file + ô tìm) / Soát văn bản (trống + mở file + hộp "Đổi mẫu" + bảng chọn) ở cả hai theme.
+**Kiểm lại:**
+- `npm run build` qua; `npm test` 7/7 qua.
+- `impeccable detect src` không còn phát hiện nào.
+- Chụp màn hình ở 900px và 1280px:
+  - Tạo phụ lục: thẻ thu gọn; bảng có dữ liệu với cột ghim bên phải; hộp hỏi khi xoá dòng.
+  - Sửa chữ PDF: thanh một dòng; con trỏ ở vị trí 5 và 9 sau khi bấm; dòng đã sửa được tô nhạt.
+  - Menu thu gọn.
 
-**Còn lại / gợi ý tiếp:** thanh công cụ PDF ở cửa sổ 1280px khi mở ô tìm bị đẩy nút "⋯" xuống dòng thứ hai (có từ trước); nút "Xoá danh sách" ở Trang chủ xoá ngay không hỏi xác nhận.
+**Còn lại / gợi ý tiếp:**
+- Hộp xác nhận chung (`confirmDialog`) đặt focus sẵn vào nút nguy hiểm, nên nhấn Enter là xoá ngay. Có thể đổi focus sang nút "Huỷ" cho các hộp `danger`.
+- Nút "Xoá danh sách" ở Trang chủ vẫn xoá ngay, không hỏi (đã ghi từ lần rà trước).
 
 ## Tóm tắt (lúc rà soát, trước khi sửa)
 
@@ -33,64 +48,73 @@ Kiểm lại: `npm run build` qua, `npm test` 7/7 qua, `impeccable detect src` 0
 
 | Hạng mục | Điểm | Nhận xét |
 |---|---|---|
-| Khả năng truy cập | 3 | Focus rõ, nút icon có nhãn, hộp thoại giữ Tab. Trừ điểm: nhãn PDF/DOCX ở theme tối thiếu tương phản, viền ô nhập quá nhạt, hàng "mở gần đây" lồng nút trong nút. |
-| Hiệu năng | 4 | Trang nạp lười, trang ẩn giữ trong DOM bằng `content-visibility`, không thấy vẽ lại thừa. |
-| Theme sáng / tối | 4 | Mọi màu qua biến, hai khối theme đầy đủ, ngoại lệ (giấy, toast, ảnh xem trước) có ghi chú. |
-| Cỡ màn hình | 3 | Cửa sổ tối thiểu 900px, menu thu gọn, container query ở bảng bên PDF. Chưa có chế độ giảm chuyển động. |
-| Mẫu xấu / giá trị cứng | 2 | Cỡ chữ (16 cỡ) và bo góc (13 giá trị) rải rác; hộp thoại và thanh tab mỗi trang viết một kiểu. |
-| **Tổng** | **16 / 20** | Tốt — chủ yếu là việc đồng bộ, không có lỗi chặn người dùng. |
+| Khả năng truy cập | 3 | Nút icon có nhãn, nhóm Tăng/Giảm và VAT có `role="radio"`. Màu mới đạt chuẩn: `--appx` 5.04 (sáng) / 7.27 (tối); chữ trắng trên `--appx-solid` 5.04 / 4.54; viền ô sửa chữ 4.51. Trừ điểm vì ba lỗi: ô trong bảng hàng hoá không có viền lúc nghỉ; nhóm nút chọn bị bọc trong `<label>`, nên bấm vào nhãn sẽ chọn nút đầu và nhóm không có tên; nút thu gọn menu ở dạng hẹp chỉ có `title`. |
+| Hiệu năng | 4 | Trang Tạo phụ lục nạp lười. Dòng sửa chữ chỉ tải cho trang đang thấy và lưu đệm theo file. |
+| Theme sáng / tối | 4 | Màu mới khai báo ở cả hai khối theme. Màu ô sửa chữ (`--paper*`) cố định theo quy tắc "giấy luôn trắng". |
+| Cỡ màn hình | 2 | Từ khi menu mặc định mở rộng ở mọi trang, cửa sổ 900px bị chật: chế độ Sửa chữ chỉ còn khoảng 385px cho trang giấy; bảng hàng hoá giấu các cột KL / Đơn giá / Thành tiền sau thanh cuộn ngang. |
+| Đồng bộ với DESIGN.md | 3 | Còn ba chỗ: `!important` (2 chỗ); font đơn cách viết thẳng; DESIGN.md chưa ghi màu `--appx`, `--paper*`, trang Tạo phụ lục và cách menu mới. |
+| **Tổng** | **16 / 20** | Tốt. Không có lỗi chặn; cần sửa cách chọn chữ khi sửa PDF và bố cục ở cửa sổ nhỏ. |
 
-### Điểm trải nghiệm (critique, thang 0–4)
+### Điểm trải nghiệm (critique, 10 tiêu chí Nielsen, thang 0–4): 27 / 40
 
-| Hạng mục | Điểm | Nhận xét |
-|---|---|---|
-| Thứ bậc thị giác | 3 | Trang chủ rõ ràng; màn hình trống PDF có hai nút chính tranh nhau. |
-| Nhất quán giữa các trang | 2 | Màn hình trống PDF (ngang, 820px) và Soát văn bản (dọc, 560px) khác bố cục; danh sách gần đây chỗ có nút xoá chỗ không; hộp thoại Soát văn bản khác hộp thoại chung. |
-| Độ rõ của chữ | 4 | Lời lẽ đời thường, không thuật ngữ, song ngữ đầy đủ. |
-| Phản hồi trạng thái | 4 | Dải thông báo, vòng xoay trong nút, toast, xác nhận trước thao tác không hoàn tác. |
+| Tiêu chí | Điểm | Tiêu chí | Điểm |
+|---|---|---|---|
+| Báo trạng thái | 3 | Ngăn lỗi | 3 |
+| Khớp đời thực | 3 | Nhận ra hơn là nhớ | 2 |
+| Người dùng làm chủ | 2 | Linh hoạt | 2 |
+| Nhất quán | 3 | Tối giản | 3 |
+| Gỡ lỗi | 3 | Trợ giúp | 3 |
+
+**Tải nhận thức:** trung bình (3/8 mục không đạt).
+- Thẻ Điều 1 có khoảng 8 lựa chọn trước khi tới bảng.
+- Căn cứ, Hai bên và Điều 3 ít khi sửa nhưng luôn mở hết.
+- Sau vài lần sửa chữ PDF, người dùng phải tự nhớ đã sửa dòng nào.
 
 ### Số lỗi theo mức độ
 
 | Nghiêm trọng | Cao | Trung bình | Thấp |
 |---|---|---|---|
-| 0 | 2 | 7 | 4 |
+| 0 | 4 | 5 | 6 |
 
 ## Bảng lỗi
 
 | # | Mức | Vị trí | Mô tả | Vi phạm quy ước DESIGN.md | Lệnh gợi ý |
 |---|---|---|---|---|---|
-| 1 | Cao | `src/styles.css:108-109`, `src/styles.css:271` | Theme tối: chữ trắng 10.5px trên nhãn `PDF` (`#ee5a50`) chỉ đạt 3.38:1, `DOCX` (`#4f8ef0`) 3.25:1 — dưới mức 4.5:1 cho chữ nhỏ. Theme sáng đạt (4.77 / 5.85). | Components › Nhãn loại file; Overview (≥4.5:1) | `polish` — thêm biến `--pdf-solid` / `--word-solid` đậm hơn cho nền nhãn ở theme tối |
-| 2 | Cao | `src/pages/review/Dialogs.tsx:7-45`, `src/pages/review/review.css:127-138` | Trang Soát văn bản tự viết `Modal` riêng: không portal, căn giữa (hộp chung cách đỉnh 7vh), `z-index: 50`, Esc bắt ở pha capture nên đóng hộp kể cả khi có lớp khác ở trên, dùng `aria-label` thay vì `aria-labelledby`, có viền chân hộp còn hộp chung không. Kèm `Confirm` riêng (`Dialogs.tsx:48`) thay cho `confirmDialog`. | Quy ước 2 (tái sử dụng `Modal`, `confirmDialog`) | `extract` — thêm vùng chân (`footer`) cho `ui/Modal`, chuyển ProfileModal / Confirm sang dùng chung |
-| 3 | Trung bình | `src/styles.css:155`, `src/styles.css:186` | Viền nút và ô nhập (`--border-strong`) chỉ 1.49:1 (sáng) / 1.74:1 (tối) so với nền — dưới 3:1 cho ranh giới thành phần (WCAG 1.4.11). Ô nhập khó thấy với người mắt kém. | Inputs / Fields | `polish` — chỉ tăng viền ô nhập (biến mới `--input-border`), giữ nút như cũ |
-| 4 | Trung bình | `src/pages/Home.tsx:57-65`, `src/pages/review/index.tsx:134-136` | Hàng "mở gần đây" là `role="button"` chứa nút xoá bên trong (nút lồng nút); chỉ nhận Enter, không nhận Space; Trang chủ và Soát văn bản không có di chuyển bằng phím mũi tên (`listNav`) như trang PDF (`pdf/index.tsx:101`). | Quy ước 2, 3 (đủ trạng thái, dùng `listNav`) | `extract` — tách component `RecentList` dùng chung cho ba trang |
-| 5 | Trung bình | `src/pages/pdf/pdf.css:189-190`, `src/pages/review/review.css:120-125` | Màn hình trống hai trang khác nhau: PDF là thẻ ngang icon bên trái, rộng 820px; Soát văn bản là thẻ dọc icon bên trên, rộng 560px. Danh sách gần đây trang Soát văn bản không có nút xoá như Trang chủ. | Components › Đang tải / trống | `layout` |
-| 6 | Trung bình | `src/pages/pdf/pdf.css:6-20`, `src/pages/review/review.css:6-22` | Hai thanh tab file viết hai lần: nền `--bg` vs `--surface-2`, khoảng cách 2px vs 4px, cách nối tab đang mở với thanh dưới khác nhau. | Components › Thanh tab file; Quy ước 2 | `extract` — lớp `.file-tabs` / `.file-tab` dùng chung |
-| 7 | Trung bình | `src/pages/review/Dialogs.tsx:122` | Ô "Giãn dòng" dùng `<select>` gốc của trình duyệt, trong khi cả app dùng `Picker` — danh sách thả xuống trông khác hẳn (và theo theme hệ thống). | Inputs / Fields (dùng `Picker`) | `extract` |
-| 8 | Trung bình | rải rác — `pdf.css:33,67` (14.5px), `review.css:31,78` (15px), `styles.css:236` (11.5px), `pdf.css:63` (10px), `styles.css:216` (17px) | 16 cỡ chữ khác nhau; nhiều cỡ chỉ lệch 0.5–1px so với cỡ chuẩn nên không tạo thứ bậc, chỉ gây lệch. | Quy tắc Bảy cỡ chữ | `typeset` |
-| 9 | Trung bình | `src/pages/pdf/index.tsx` (thẻ "App mở PDF mặc định") | Màn hình trống PDF có hai nút chính màu xanh đặc ("Mở file PDF" và "Đặt làm app mở PDF mặc định") trong cùng tầm mắt; việc chính bị loãng. | Don't: hai nút `.primary` trong một vùng | `layout` — hạ nút thứ hai thành nút thường |
-| 10 | Thấp | `src/ui/ui.css:77,86`, `src/pages/pdf/pdf.css:184-185`, `src/pages/review/review.css:68,71`, `src/styles.css:212` | Không tôn trọng cài đặt "giảm chuyển động" của Windows (`prefers-reduced-motion`): toast trượt, nháy viền, thanh tiến trình trượt, menu co giãn. | Layout (mốc màn hình / trợ năng) | `harden` |
-| 11 | Thấp | `src/styles.css:19` | Chữ gợi ý ô nhập (`--placeholder`) theme sáng 3.73:1 — đọc hơi khó với người lớn tuổi. | Colors › Neutral | `polish` |
-| 12 | Thấp | `src/pages/review/review.css:68,70` | `.rv-mark.on` khai báo viền hai lần (một bằng biến, một bằng mã cố định) — dòng 70 thừa vì giấy luôn trắng nên chỉ cần mã cố định. | Quy tắc Giấy luôn trắng | `polish` |
-| 13 | Thấp | `src/pages/pdf/pdf.css:40,52` | Dùng `!important` để đè kiểu ô nhập (ô số trang, ô tìm) — dấu hiệu thiếu biến thể ô nhập gọn. | Quy ước 2 | `extract` — thêm `input.compact` |
+| 1 | Cao | `src/pages/pdf/EditText.tsx:83` | Bấm vào một dòng thì cả dòng được chọn sẵn (`select()`), nên gõ một phím là mất cả dòng. Ví dụ: muốn sửa một số trong số điện thoại, gõ "6" thì cả dòng thành "6". | Quy ước 3 (trạng thái an toàn) | `harden` — đặt con trỏ ở chỗ bấm (hoặc cuối dòng), không chọn hết |
+| 2 | Cao | `src/pages/appendix/appendix.css:69-73` | Ô nhập trong bảng hàng hoá không viền, không nền lúc nghỉ. Dòng trống chỉ thấy số "1", người dùng không biết bấm vào đâu để gõ. | Inputs / Fields (viền `input-border`) | `polish` — viền nhạt lúc nghỉ, hoặc chữ gợi ý ở ô Nội dung |
+| 3 | Cao | `src/pages/pdf/PdfView.tsx` (thanh sửa chữ + dải hướng dẫn), `src/App.tsx` | Cửa sổ 900px: menu mở rộng (200px) + bảng chữ ký (~300px) + hai dải xanh chồng nhau → trang giấy chỉ còn khoảng 385 × 355px, dòng cần sửa bị cắt. | Layout › Mốc chiều rộng ("dùng được ở 900px") | `adapt` — đóng bảng bên khi vào chế độ sửa ở cửa sổ hẹp; gộp hướng dẫn vào thanh sửa |
+| 4 | Cao | `src/pages/appendix/index.tsx:207-209`, `appendix.css:88-89` | Nút xoá dòng chỉ hiện khi rê chuột. Bấm là xoá ngay, không hỏi, không hoàn tác được. | Do: hỏi xác nhận trước khi xoá | `harden` — toast "Đã xoá dòng · Hoàn tác", hoặc hỏi khi dòng có nội dung |
+| 5 | Trung bình | `src/pages/appendix/appendix.css:61` (`min-width: 860px`) | Ở 900px, cột KL / Đơn giá / Thành tiền nằm sau thanh cuộn ngang. Câu "Chưa có dòng nào…" bị cắt. | Quy ước 4 (mốc 900px) | `adapt` — cho cột Ký mã hiệu / Hãng / Xuất xứ co lại trước |
+| 6 | Trung bình | `src/pages/appendix/index.tsx:34-41` (`Field` là `<label>`) | Nhóm nút Tăng/Giảm và 8%/10% nằm trong `<label>`: bấm vào chữ nhãn sẽ chọn nút đầu tiên, và `radiogroup` không có tên cho trình đọc màn hình. | Quy ước 3 | `harden` — dùng `div` + `aria-labelledby` cho các trường không phải ô nhập |
+| 7 | Trung bình | `src/pages/pdf/EditText.tsx:118` | Dòng đã sửa không được đánh dấu trên trang; chỉ có số đếm "Đã sửa N dòng". | Quy ước 3 (trạng thái đang chọn / đã đổi) | `polish` — tô nhạt `--paper-edit-soft` cho dòng đã sửa |
+| 8 | Trung bình | `src/pages/pdf/EditText.tsx:182,184` | Nút Hoàn tác và Thoát trên thanh sửa chữ chỉ có icon. Tên chế độ "Sửa chữ" lặp ba lần (nút, tiêu đề thanh, dải hướng dẫn). | Do: mọi nút có chữ kèm icon; `.icon-btn` chỉ cho đóng / xoá nhỏ | `clarify` |
+| 9 | Trung bình | `src/pages/appendix/index.tsx:401-406` | Thứ tự thẻ (Hợp đồng → Điều 1 → Điều 2 → Căn cứ → Hai bên → Điều 3) khác thứ tự trong phụ lục in ra (Căn cứ → Hai bên → Điều 1–3). | Khớp đời thực | `layout` |
+| 10 | Thấp | `src/App.tsx:81` | Menu thu gọn: nút "Mở rộng menu" chỉ có icon + `title`. Các mục khác đều có chữ nhỏ bên dưới. Thiếu `aria-label`. | Navigation | `clarify` |
+| 11 | Thấp | `src/pages/pdf/EditText.tsx:173` | Ctrl+Z khi chưa sửa dòng nào vẫn gọi hoàn tác (nút đã bị vô hiệu nhưng phím tắt thì không). | Quy ước 3 (vô hiệu) | `harden` |
+| 12 | Thấp | `src/pages/appendix/appendix.css:47,96` | Dùng `!important` (`.picker-btn` min-width, `.ax-empty-row` padding). | Inputs › "Không dùng `!important`" | `extract` |
+| 13 | Thấp | `src/pages/appendix/appendix.css:124` | Hộp dán viết thẳng `font-family: Consolas…` thay vì dùng font đơn cách chung. | Typography (font đơn cách qua `.mono`) | `extract` |
+| 14 | Thấp | `appendix.css` (`.c-amount` 9px, `.ax-line-add` 36px), `pdf.css` (`.pdf-edit-bar` 10px) | Một số khoảng cách lệch nhịp 4/8. Tiêu đề cột "Thành tiền" thấp hơn các cột khác. Nút "Thêm căn cứ" thụt 36px khi danh sách trống. | Layout › Nhịp khoảng cách | `layout` |
+| 15 | Thấp | `DESIGN.md` | Chưa ghi các phần mới: màu `--appx` / `--appx-solid` / `--paper*`; trang Tạo phụ lục; thanh Sửa chữ. Vẫn ghi "menu rộng ở Trang chủ / Cài đặt, thu gọn ở trang làm việc" và lưới thẻ việc `minmax(280px)` — nay là menu do người dùng chọn và `240px`. | — | `document` (chế độ `cap-nhat` của skill này) |
 
-**Không tính là lỗi** (ngoại lệ đã ghi trong DESIGN.md): màu cố định trong trang giấy (`review.css:62-71`, `pdf.css:82,136`), icon toast (`ui.css:80-83`), ảnh xem trước theme (`settings.css:34-37`), bản in (`pdf.css:225`).
+**Không tính là lỗi:**
+- `#555` viền bảng trong trang Word xem trước (`review.css:48`): thuộc "giấy luôn trắng". Nên ghi ngoại lệ vào `.impeccable/config.json`.
+- Trình dò báo "sọc gradient" trên `body`: từ CSS của trình xem PDF, không có trong mã của app.
+- Trình dò báo "ô icon trên tiêu đề" ở ba thẻ việc Trang chủ: đây là nhận diện đã ghi trong DESIGN.md.
 
 ## Giá trị cứng nên gom vào biến
 
 | Giá trị | Số lần | Nơi dùng | Đề xuất |
 |---|---|---|---|
-| `border-radius: 14px` | 3 | thẻ việc, `.modal`, `.rv-modal` | `--radius-xl` |
-| `border-radius: 12px` | 3 | thẻ chọn theme / ngôn ngữ, ô icon thẻ việc | `--radius-lg` |
-| `border-radius: 6px` | 5 (+1 `!important`) | nút icon, mục menu / picker, nút nhóm chuyển | `--radius-xs` |
-| `border-radius: 999px` / `2em` | 5 | chip, huy hiệu, nhãn đang tải lại | `--radius-pill` (gộp một cách viết) |
-| `border-radius: 8px` (viết số thay vì biến) | 4 + 2 tab | thumbnail, hộp phụ Soát văn bản, tab | dùng `--radius-sm` sẵn có |
-| `border-radius: 10px` (viết số thay vì biến) | 6 | menu nổi, toast, thẻ lỗi, ô thống kê | dùng `--radius` sẵn có |
-| `font-size: 13px` | 22 | chữ phụ khắp nơi | `--fs-sub` |
-| `font-size: 13.5px` | 11 | nút, ô nhập, menu | `--fs-control` |
-| `font-size: 12.5px` / `12px` | 9 / 8 | dòng phụ, ghi chú | gộp về `--fs-small` 12.5px |
-| `color-mix(in srgb, var(--accent) 30%/45%, transparent)` | 2 | thanh kéo, nháy viền | `--accent-glow` |
+| `font-family: Consolas, "Cascadia Mono", monospace` | 1 (+ `.mono`) | hộp dán bảng Excel | biến `--font-mono` dùng chung với `.mono` |
+| `0 0 0 3px <màu>` (quầng focus) | 3+ | ô nhập chung, ô sửa chữ PDF | biến `--focus-ring-w: 3px` |
 
-## Đã tạo
+## Điểm tốt nên giữ
 
-- `DESIGN.md` — nguồn chuẩn giao diện (định hướng "Bàn làm việc gọn gàng", màu, chữ, bố cục, bóng, bo góc, thành phần, quy ước khi viết phần mới).
-- `.impeccable/design.json` — tệp phụ cho công cụ impeccable (bóng, chuyển động, mốc màn hình, mẫu thành phần).
+- Bám đúng quy tắc an toàn: không ghi đè file gốc, gợi ý tên file mới. File có chữ ký số được cảnh báo bằng lời đời thường trước và sau khi lưu.
+- Trang Tạo phụ lục:
+  - tổng tiền và VAT tính ngay khi gõ;
+  - "Sau khi ký" tự tính;
+  - cảnh báo khi tổng trong Excel lệch;
+  - liệt kê những gì không đọc được từ hợp đồng.
+- Ô sửa chữ hiện đúng font, cỡ, độ đậm của dòng gốc, trên nền giấy trắng. Khi phải đổi font hoặc dòng dài ra, app báo rõ.
+- Màu mới đều qua biến và đạt độ tương phản ở cả hai theme.

@@ -3,7 +3,7 @@ import { Modal } from "./Modal";
 import { useT, type TKey } from "../store/lang";
 
 /**
- * Bảng phím tắt của Văn Phòng — mở bằng F1 ở mọi trang, hoặc xem trong Cài đặt → Phím tắt.
+ * Bảng phím tắt của OfficeKit — mở bằng F1 ở mọi trang, hoặc xem trong Cài đặt → Phím tắt.
  * Thêm phím tắt mới ở đâu thì ghi vào đây (khoá locale `keys.*`).
  */
 type Row = { keys: string; label: TKey };

@@ -1,6 +1,6 @@
 ---
-name: Văn Phòng
-description: App desktop cho nhân viên văn phòng — xem & kiểm chữ ký PDF, soát hợp đồng Word.
+name: OfficeKit
+description: App desktop cho nhân viên văn phòng — xem, kiểm chữ ký & sửa chữ PDF, soát hợp đồng Word, tạo phụ lục hợp đồng.
 colors:
   accent: "#0f5bd8"
   accent-hover: "#0b4cb8"
@@ -12,6 +12,8 @@ colors:
   word-blue: "#1a5fd0"
   pdf-solid: "#d93025"
   word-solid: "#1a5fd0"
+  appx: "#0d7d6c"
+  appx-solid: "#0d7d6c"
   star: "#b08800"
   ok: "#1a7f37"
   ok-soft: "#dafbe1"
@@ -61,6 +63,10 @@ colors:
   dark-word-solid: "#2f6fe0"
   dark-input-border: "#6e7787"
   paper-text: "#111111"
+  dark-appx: "#3cc4ad"
+  dark-appx-solid: "#0f8574"
+  paper-ink: "#111111"
+  paper-edit: "#1a73e8"
 typography:
   display:
     fontFamily: "Segoe UI, system-ui, -apple-system, Roboto, Helvetica Neue, Arial, sans-serif"
@@ -213,13 +219,13 @@ components:
     padding: "10px 16px"
 ---
 
-# Design System: Văn Phòng
+# Design System: OfficeKit
 
 ## Overview
 
 **Creative North Star: "Bàn làm việc gọn gàng"**
 
-Văn Phòng là một bàn làm việc sạch: nền xám nhạt như mặt bàn, trên đó là những tấm thẻ trắng bo góc mềm, mỗi thẻ là một việc. Giấy tờ (trang PDF, trang Word xem trước) luôn trắng như giấy thật, đặt trên nền "canvas" tối hơn một bậc để nổi lên như tờ giấy trên bàn. Người dùng là nhân viên văn phòng, không phải lập trình viên: mọi thứ phải đọc được ngay, mọi nút nói rõ nó làm gì.
+OfficeKit là một bàn làm việc sạch: nền xám nhạt như mặt bàn, trên đó là những tấm thẻ trắng bo góc mềm, mỗi thẻ là một việc. Giấy tờ (trang PDF, trang Word xem trước) luôn trắng như giấy thật, đặt trên nền "canvas" tối hơn một bậc để nổi lên như tờ giấy trên bàn. Người dùng là nhân viên văn phòng, không phải lập trình viên: mọi thứ phải đọc được ngay, mọi nút nói rõ nó làm gì.
 
 Đây là giao diện **vận hành** (người dùng đến để làm xong một việc), nên cá tính nằm ở sự chính xác và tiết chế: chữ Segoe UI quen thuộc của Windows, một màu xanh dương làm điểm nhấn, ba màu trạng thái (xanh lá / vàng / đỏ) dùng đúng nghĩa. Mật độ vừa phải, không dày như công cụ lập trình. Theme tối là "than chì ấm", không phải đen tuyền; thẻ nổi lên bằng độ sáng thay vì bóng đổ.
 
@@ -242,6 +248,7 @@ Bảng màu trung tính lạnh nhẹ, một màu nhấn xanh dương, ba họ m�
 
 ### Secondary
 - **Đỏ PDF** (`pdf-red`) và **Xanh Word** (`word-blue`): chỉ để nhận diện loại file — ô icon ở Trang chủ, nhãn `PDF` / `DOCX`, icon tab, icon menu. Không dùng làm màu hành động.
+- **Xanh ngọc phụ lục** (`appx` / `appx-solid`): nhận diện việc "Tạo phụ lục" — icon menu, ô icon thẻ việc, icon bảng khối lượng. Cùng quy tắc với đỏ PDF / xanh Word.
 - **Vàng sao** (`star`): icon ngôi sao ở thẻ "App mở PDF mặc định".
 
 ### Tertiary — màu trạng thái
@@ -266,14 +273,14 @@ Mỗi họ: `--x` (chữ/icon), `--x-soft` (nền dải, chip), `--x-tint` (nề
 ### Named Rules
 **Quy tắc Mọi màu qua biến.** Không viết mã màu trong CSS hay `style=` của component. Màu mới phải khai báo ở cả hai khối theme trong `src/styles.css`. `--bg` phải khớp `theme_bg()` trong `src-tauri/src/files.rs`.
 
-**Quy tắc Giấy luôn trắng.** Bên trong `.rv-paper` và trang PDF, màu cố định (giấy trắng, chữ `#111`, đánh dấu lỗi đỏ nhạt) ở cả hai theme. Ngoại lệ màu cố định khác chỉ gồm: toast (luôn nền tối, icon màu sáng cố định), ảnh xem trước theme trong Cài đặt, bản in.
+**Quy tắc Giấy luôn trắng.** Bên trong `.rv-paper` và trang PDF, màu cố định (giấy trắng, chữ `#111`, viền bảng `#555` như Word, đánh dấu lỗi đỏ nhạt) ở cả hai theme. Thứ gì vẽ lên trang PDF (ô sửa chữ, khung dòng sửa được, dòng đã sửa) dùng nhóm biến `--paper` / `--paper-ink` / `--paper-edit` / `--paper-edit-soft` — khai báo cùng giá trị ở cả hai khối theme. Ngoại lệ màu cố định khác chỉ gồm: toast (luôn nền tối, icon màu sáng cố định), ảnh xem trước theme trong Cài đặt, bản in.
 
 **Quy tắc Màu nhận diện không phải màu hành động.** Đỏ PDF / xanh Word chỉ đánh dấu loại file; nút xoá dùng `danger`, nút chính dùng `accent-solid`.
 
 ## Typography
 
 **Font giao diện:** Segoe UI (dự phòng system-ui, -apple-system, Roboto, Helvetica Neue, Arial)
-**Font đơn cách:** Consolas (dự phòng Cascadia Mono, Menlo) — chỉ cho mã băm, số sê-ri chứng thư (`.mono`).
+**Font đơn cách:** Consolas (dự phòng Cascadia Mono, Menlo), biến `--font-mono` — chỉ cho mã băm, số sê-ri chứng thư (`.mono`), hộp dán bảng từ Excel.
 **Font trang Word xem trước:** theo mẫu soát (mặc định Times New Roman) — thuộc "giấy", không phải giao diện.
 
 **Character:** Một họ chữ duy nhất, quen mắt người dùng Windows; thứ bậc tạo bằng cỡ chữ và độ đậm 600–650, không dùng chữ in hoa toàn bộ. Số dùng chữ số đều bề (`tabular-nums`) để cột số thẳng hàng.
@@ -293,11 +300,13 @@ Mỗi họ: `--x` (chữ/icon), `--x-soft` (nền dải, chip), `--x-tint` (nề
 
 ## Layout
 
-**Khung cố định:** menu trái + vùng trang. Menu rộng 200px (chữ đầy đủ) ở Trang chủ và Cài đặt; thu gọn 76px (icon + chữ nhỏ bên dưới) ở các trang làm việc, chuyển đổi trong 0.15s. Các trang đã mở được giữ trong DOM (ẩn bằng `visibility`), không vẽ lại khi quay về.
+**Khung cố định:** menu trái + vùng trang. Menu rộng 200px (chữ đầy đủ, mặc định) hoặc thu gọn 76px (icon + chữ nhỏ bên dưới) do người dùng bấm nút "Thu gọn / Mở rộng menu" ở cuối menu, nhớ ở `localStorage` (`vanphong.navWide`); không tự đổi khi chuyển trang; chuyển đổi trong 0.15s. Các trang đã mở được giữ trong DOM (ẩn bằng `visibility`), không vẽ lại khi quay về.
 
-**Trang đọc (Trang chủ, Cài đặt, màn hình trống):** cột giữa, rộng tối đa 820–880px, lề 32px hai bên, 36/48px trên/dưới, các thẻ cách nhau 16px. Thẻ việc ở Trang chủ chia lưới tự co (`minmax(280px, 1fr)`).
+**Trang đọc (Trang chủ, Cài đặt, màn hình trống):** cột giữa, rộng tối đa 820–880px, lề 32px hai bên, 36/48px trên/dưới, các thẻ cách nhau 16px. Thẻ việc ở Trang chủ chia lưới tự co (`minmax(240px, 1fr)`, ba thẻ một hàng ở 1280px).
 
-**Trang làm việc (PDF, Soát văn bản):** xếp dọc — thanh tab file → thanh công cụ (nền `surface`, viền dưới) → dải thông báo (nếu có) → thân. Thân chia ngang: vùng giấy (nền `canvas`, cuộn) + bảng bên phải (PDF: kéo đổi rộng; Soát văn bản: 360px cố định).
+**Trang làm việc (PDF, Soát văn bản):** xếp dọc — thanh tab file → thanh công cụ (nền `surface`, viền dưới) → thanh chế độ (Che thông tin / Sửa chữ, nếu bật) → dải thông báo (nếu có) → thân. Thân chia ngang: vùng giấy (nền `canvas`, cuộn) + bảng bên phải (PDF: kéo đổi rộng; Soát văn bản: 360px cố định).
+
+**Trang biểu mẫu (Tạo phụ lục):** thanh trên (tên phụ lục + Làm lại + nút chính Lưu) → dải thông báo → cột thẻ cuộn, rộng tối đa 1120px, các thẻ theo đúng thứ tự văn bản in ra (hợp đồng gốc → căn cứ → hai bên → Điều 1 → Điều 2 → Điều 3). Phần ít khi sửa (căn cứ, hai bên, điều khoản chung) thu gọn thành một dòng tóm tắt + nút "Sửa".
 
 **Nhịp khoảng cách:** 4 / 8 / 12 / 16 / 24 / 32 / 48px. Khoảng giữa các nút trong một hàng 8px; khoảng giữa icon và chữ trong nút 7px.
 
@@ -306,6 +315,8 @@ Mỗi họ: `--x` (chữ/icon), `--x-soft` (nền dải, chip), `--x-tint` (nề
 - Cửa sổ tối thiểu **900 × 600** (`tauri.conf.json`), mặc định 1280 × 820. Mọi trang phải dùng được ở 900px với menu thu gọn.
 - **≤ 760px** (Cài đặt): bỏ thụt lề trái của thân mục, ba thẻ theme xếp một cột.
 - **Bảng bên PDF ≤ 340px** (container query): ẩn icon trên ba nút chuyển thẻ để nút đóng không bị đẩy ra ngoài.
+- **Vùng PDF < 1000px** khi vào chế độ Sửa chữ: tạm đóng bảng bên (không ghi nhớ; thoát sửa thì mở lại).
+- **Bảng hàng hoá (Tạo phụ lục):** độ rộng cột cố định, rộng tối thiểu 880px; hẹp hơn thì cuộn ngang nhưng cột KL / Đơn giá / Thành tiền / Xoá ghim bên phải.
 - Thanh công cụ PDF được phép xuống dòng (`flex-wrap`); thanh tab cuộn ngang.
 
 ## Elevation & Depth
@@ -360,11 +371,12 @@ Nền `seg-bg`, các nút trong suốt; nút đang chọn nền `surface` + bón
 - **Focus:** viền `accent` + quầng 3px `accent-soft`.
 - **Lỗi:** chữ lỗi `.error-text` (đỏ) ngay dưới ô; khối lỗi lớn dùng `.error-box`.
 - **Nhãn:** đặt trên ô, 12.5px đậm 600, màu `text-2` (`.rv-field`).
-- **Danh sách chọn:** dùng `Picker` (`src/ui/Picker.tsx`), không dùng `<select>` gốc. Esc trong bảng chọn chỉ đóng bảng, không đóng hộp thoại chứa nó.
+- **Danh sách chọn:** dùng `Picker` (`src/ui/Picker.tsx`), không dùng `<select>` gốc. Esc trong bảng chọn chỉ đóng bảng, không đóng hộp thoại chứa nó. Nút chỉ mở danh sách mẫu với nhãn cố định ("Chọn mẫu", "Thêm căn cứ hay dùng") truyền `fit` để rộng vừa nhãn.
+- **Trường có nhãn:** ô nhập bọc trong `<label>`; nhóm nút (`.seg` Tăng/Giảm, 8%/10%) dùng `<div role="group" aria-labelledby>` + `aria-label` cho `radiogroup` — không bọc nhiều nút trong `<label>`.
 - **Biến thể:** `input.input-compact` (ô nhỏ trong cụm nút, vd. ô số trang); `input.input-bare` (ô nằm trong một khung khác đã có viền và quầng focus, vd. ô tìm). Không dùng `!important` để đè kiểu ô nhập.
 
 ### Navigation
-Menu trái nền `surface`, viền phải. Mục menu: icon 20px mang màu nhận diện (Trang chủ xanh, PDF đỏ, Soát văn bản xanh Word, Cài đặt xám), chữ `text-2`. Đang chọn: nền `accent-soft`, chữ `accent` đậm. Cuối menu: nút "Có bản mới" (nền `ok-soft`), Cài đặt, số phiên bản 11px.
+Menu trái nền `surface`, viền phải. Mục menu: icon 20px mang màu nhận diện (Trang chủ xanh, PDF đỏ, Soát văn bản xanh Word, Tạo phụ lục xanh ngọc, Cài đặt xám), chữ `text-2`; menu thu gọn thì chữ ngắn 11px dưới icon (mọi mục, kể cả nút "Mở rộng"). Đang chọn: nền `accent-soft`, chữ `accent` đậm. Cuối menu: nút "Có bản mới" (nền `ok-soft`), Cài đặt, nút "Thu gọn / Mở rộng menu" (chữ `muted`), số phiên bản 11px.
 
 ### Thanh tab file
 Lớp dùng chung `.file-tabs pdf|docx` + `.file-tab` (styles.css), dùng ở cả trang PDF và Soát văn bản. Nền thanh `bg`; tab bo hai góc trên 8px, chữ 13px `muted`, icon màu loại file; tab đang mở nền `surface` + viền + chữ đậm, nối liền với thanh công cụ bên dưới. Nút "Mở thêm" là nút mờ nhỏ có chữ ở cuối. Bàn phím: ←/→ chuyển tab, Delete đóng tab, bấm chuột giữa đóng tab; chỉ tab đang mở nhận Tab.
@@ -374,6 +386,12 @@ Chạy hết chiều ngang dưới thanh công cụ, đệm 10px 16px, chữ đ�
 
 ### Hộp thoại
 Dùng `Modal` (`src/ui/Modal.tsx`, portal vào `body`) và `confirmDialog` (`src/ui/confirm.tsx`, nhận cả lời nhắn có chữ đậm từ `rich()`). Hộp có biểu mẫu dài truyền `footer` để hàng nút nằm cố định dưới đáy (có viền trên). Không trang nào tự viết hộp thoại riêng. Bo 14px, bóng nổi, nền mờ `backdrop`, đặt cách đỉnh 7vh. Đầu hộp: tiêu đề 16px đậm + nút đóng; nút hành động xếp phải, nút chính ở cuối. Esc / bấm ra ngoài đóng; Tab xoay vòng trong hộp; đóng thì trả focus.
+
+### Thanh chế độ (Che thông tin, Sửa chữ)
+Dải ngay dưới thanh công cụ PDF khi một chế độ đang bật. Sửa chữ: nền `accent-soft`, viền dưới `info-border`; bên trái là hướng dẫn phím một dòng (chữ `info-text`, cắt bớt khi hẹp, đủ câu trong `title`), rồi số dòng đã sửa, nút mờ có chữ "Hoàn tác", nút chính "Lưu bản đã sửa", nút mờ có chữ "Thoát". Tên chế độ không lặp lại trên thanh — nút "Sửa chữ" đang bật trên thanh công cụ đã nói điều đó. Trên trang: khung nét đứt quanh dòng khi rê chuột; dòng đã sửa tô nhạt cố định; bấm vào dòng → ô gõ cùng phông/cỡ, con trỏ đặt đúng chỗ bấm (không chọn cả dòng).
+
+### Bảng nhập liệu (`.ax-table`)
+Ô nhập trong bảng luôn có viền `input-border` lúc nghỉ (người dùng phải thấy chỗ gõ), gọn hơn ô thường (đệm 4px 8px, bo 6px); ô đầu có chữ gợi ý. Nút xoá dòng luôn thấy (mờ 50%), rõ khi rê chuột / focus dòng; dòng đã có nội dung thì hỏi xác nhận trước khi xoá. Bảng trống: câu hướng dẫn nằm dưới bảng (không trong ô gộp — bị cắt khi bảng cuộn ngang).
 
 ### Toast
 Thông báo ngắn ở giữa đáy cửa sổ, luôn nền tối, bo 10px, icon màu trạng thái. Dùng cho kết quả thao tác (đã lưu, đã sao chép); lỗi cần xử lý thì hiện tại chỗ, không dùng toast.
@@ -405,8 +423,9 @@ Chữ trắng 11px đậm 700 trên nền `--pdf-solid` / `--word-solid`, bo 4px
 - **Don't** viết chuỗi giao diện thẳng trong code (kể cả `title`, `aria-label`, `placeholder`).
 
 ### Quy ước khi viết phần mới
-1. **Chỉ dùng giá trị đã khai báo.** Màu qua biến `--*`; cỡ chữ qua `--fs-*`; bo góc qua `--radius-*`; khoảng cách theo nhịp 4/8/12/16/24/32/48. Không viết giá trị cứng; cần giá trị mới thì thêm vào `styles.css` và tệp này trước.
-2. **Tái sử dụng trước khi tạo mới.** Thành phần dùng chung ở `src/ui/`: `Modal` (có `footer`), `confirmDialog`, `EmptyHero`, `RecentList`, `Loading`, `toast`, `Picker`, `ContextMenu`, `Resizable` (thanh kéo), `Swap` (nhãn đổi không đổi bề rộng), `listNav` (di chuyển bằng phím mũi tên trong danh sách), `ShortcutsSheet`. Lớp CSS dùng chung ở `styles.css` / `ui/ui.css`: `button` + `.primary/.danger/.ghost/.small/.icon-btn/.link-btn`, `.card` + `.card-head`, `.banner`, `.file-tabs`/`.file-tab`, `.empty-page`/`.empty-inner`, `input.input-compact`/`.input-bare`, `.seg`, `.recent-list/.recent-row`, `.ftag`, `.error-box`, `.spinner`, `.drop-hint`, `.file-drop`. CSS riêng của trang đặt cạnh trang (`pages/<trang>/*.css`) với tiền tố trang (`pdf-`, `rv-`, `st-`).
-3. **Đủ trạng thái cho mỗi thành phần tương tác:** bình thường, rê chuột, đang chọn (`.on` + `aria-selected`/`aria-current`), focus bàn phím (viền ngoài `accent`), vô hiệu (mờ 50%, không đổi nền khi rê), đang tải (vòng xoay + `Swap`), lỗi (chữ đỏ tại chỗ hoặc `.banner bad`), trống (thẻ hướng dẫn có nút hành động).
-4. **Mốc chiều rộng:** kiểm tra ở 900px (cửa sổ nhỏ nhất, menu thu gọn 76px) và 1280px (mặc định). Thanh công cụ được xuống dòng; bảng bên dùng container query khi hẹp; trang đọc giữ cột giữa tối đa 820–880px.
-5. **Chữ hiển thị:** lời lẽ đời thường, câu ngắn, xưng hô trung tính; chỉ viết hoa chữ đầu câu/nhãn ("Lưu bản đã soát", không "Lưu Bản Đã Soát"); không in hoa toàn bộ trừ nhãn loại file. Ngày giờ theo `locale()` (vi-VN: `dd/mm/yyyy`, `HH:mm`; en-GB tương ứng); thời gian gần đây dùng "Hôm nay", "Hôm qua". Số dùng dấu chấm phân cách hàng nghìn và dấu phẩy thập phân kiểu Việt Nam qua `toLocaleString(locale())`; tiền tệ (nếu có) dạng `1.250.000 ₫`. Mọi chuỗi thêm vào cả `vi.json` và `en.json`.
+1. **Chỉ dùng giá trị đã khai báo.** Màu qua biến `--*`; cỡ chữ qua `--fs-*`; bo góc qua `--radius-*`; font qua `--font` / `--font-mono`; quầng focus `0 0 0 var(--focus-ring-w)`; khoảng cách theo nhịp 4/8/12/16/24/32/48. Không dùng `!important`. Không viết giá trị cứng; cần giá trị mới thì thêm vào `styles.css` và tệp này trước.
+2. **Tái sử dụng trước khi tạo mới.** Thành phần dùng chung ở `src/ui/`: `Modal` (có `footer`), `confirmDialog`, `EmptyHero`, `RecentList`, `Loading`, `toast`, `Picker`, `ContextMenu`, `Resizable` (thanh kéo), `Swap` (nhãn đổi không đổi bề rộng), `listNav` (di chuyển bằng phím mũi tên trong danh sách), `ShortcutsSheet`. Trang Tạo phụ lục có sẵn `Field` (trường có nhãn / nhóm), `Card` (thẻ có số bước, thu gọn được bằng `summary`), `LineList` (danh sách đoạn sửa được) trong `pages/appendix/index.tsx` — dùng lại khi thêm biểu mẫu tương tự. Lớp CSS dùng chung ở `styles.css` / `ui/ui.css`: `button` + `.primary/.danger/.ghost/.small/.icon-btn/.link-btn`, `.card` + `.card-head`, `.banner`, `.file-tabs`/`.file-tab`, `.empty-page`/`.empty-inner`, `input.input-compact`/`.input-bare`, `.seg`, `.recent-list/.recent-row`, `.ftag`, `.error-box`, `.spinner`, `.drop-hint`, `.file-drop`. CSS riêng của trang đặt cạnh trang (`pages/<trang>/*.css`) với tiền tố trang (`pdf-`, `rv-`, `st-`, `ax-`).
+3. **Xoá phải hỏi khi mất dữ liệu đã nhập** (dòng bảng, đoạn văn có chữ); phần trống thì xoá ngay. Nút không bao giờ chỉ có icon trừ đóng / xoá nhỏ / điều hướng nhỏ.
+4. **Đủ trạng thái cho mỗi thành phần tương tác:** bình thường, rê chuột, đang chọn (`.on` + `aria-selected`/`aria-current`), focus bàn phím (viền ngoài `accent`), vô hiệu (mờ 50%, không đổi nền khi rê), đang tải (vòng xoay + `Swap`), lỗi (chữ đỏ tại chỗ hoặc `.banner bad`), trống (thẻ hướng dẫn có nút hành động).
+5. **Mốc chiều rộng:** kiểm tra ở 900px (cửa sổ nhỏ nhất, menu thu gọn 76px) và 1280px (mặc định). Thanh công cụ được xuống dòng; bảng bên dùng container query khi hẹp; trang đọc giữ cột giữa tối đa 820–880px.
+6. **Chữ hiển thị:** lời lẽ đời thường, câu ngắn, xưng hô trung tính; chỉ viết hoa chữ đầu câu/nhãn ("Lưu bản đã soát", không "Lưu Bản Đã Soát"); không in hoa toàn bộ trừ nhãn loại file. Ngày giờ theo `locale()` (vi-VN: `dd/mm/yyyy`, `HH:mm`; en-GB tương ứng); thời gian gần đây dùng "Hôm nay", "Hôm qua". Số dùng dấu chấm phân cách hàng nghìn và dấu phẩy thập phân kiểu Việt Nam qua `toLocaleString(locale())`; tiền tệ (nếu có) dạng `1.250.000 ₫`. Mọi chuỗi thêm vào cả `vi.json` và `en.json`.
