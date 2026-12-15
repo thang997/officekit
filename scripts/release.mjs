@@ -26,7 +26,7 @@ const argv = process.argv.slice(2);
 const flag = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : undefined; };
 // --notes-file <file>: ghi chú nhiều dòng (npm trên Windows chạy qua cmd.exe, cmd cắt đối số --notes ở dấu xuống dòng).
 const notesFile = flag("--notes-file");
-const notes = (notesFile ? readFileSync(resolve(notesFile), "utf8").trim() : flag("--notes")) ?? `OfficeKit ${tag}`;
+const notes = (notesFile ? readFileSync(resolve(notesFile), "utf8").trim() : flag("--notes")) ?? `Office Kit ${tag}`;
 const skipBuild = argv.includes("--skip-build");
 
 const keyPath = process.env.TAURI_SIGNING_PRIVATE_KEY_PATH ?? join(homedir(), ".tauri", "vanphong.key");
@@ -57,6 +57,8 @@ if (!setup || !existsSync(join(nsisDir, `${setup}.sig`))) {
   process.exit(1);
 }
 const signature = readFileSync(join(nsisDir, `${setup}.sig`), "utf8").trim();
+// Tên sản phẩm có dấu cách ("Office Kit") → GitHub tự đổi dấu cách trong tên asset → link trong latest.json lệch. Đổi sẵn thành "-".
+const asset = setup.replace(/ /g, "-");
 
 // 3. latest.json — định dạng tĩnh của tauri-plugin-updater.
 const latest = {
@@ -66,16 +68,16 @@ const latest = {
   platforms: {
     "windows-x86_64": {
       signature,
-      url: `https://github.com/${REPO}/releases/download/${tag}/${setup}`,
+      url: `https://github.com/${REPO}/releases/download/${tag}/${asset}`,
     },
   },
 };
 
 const outDir = join(root, "release", tag);
 mkdirSync(outDir, { recursive: true });
-copyFileSync(join(nsisDir, setup), join(outDir, setup));
+copyFileSync(join(nsisDir, setup), join(outDir, asset));
 writeFileSync(join(outDir, "latest.json"), JSON.stringify(latest, null, 2) + "\n");
-console.log(`✓ Đã gom vào ${outDir}:\n   - ${setup}\n   - latest.json`);
+console.log(`✓ Đã gom vào ${outDir}:\n   - ${asset}\n   - latest.json`);
 
 // 4. Upload lên GitHub Releases (token quyền "Contents: Read and write" trên repo).
 //    Lấy từ biến GITHUB_TOKEN, hoặc file ~/.tauri/github-token (ngoài repo, KHÔNG commit).
@@ -104,10 +106,10 @@ const gh = async (url, init = {}) => {
 console.log(`▶ Tạo GitHub Release ${tag} …`);
 const rel = await gh(`https://api.github.com/repos/${REPO}/releases`, {
   method: "POST",
-  body: JSON.stringify({ tag_name: tag, target_commitish: "main", name: `OfficeKit ${tag}`, body: notes, draft: false, prerelease: false }),
+  body: JSON.stringify({ tag_name: tag, target_commitish: "main", name: `Office Kit ${tag}`, body: notes, draft: false, prerelease: false }),
 });
 const uploadBase = rel.upload_url.replace(/\{.*\}$/, "");
-for (const [name, type] of [[setup, "application/octet-stream"], ["latest.json", "application/json"]]) {
+for (const [name, type] of [[asset, "application/octet-stream"], ["latest.json", "application/json"]]) {
   console.log(`  ↑ ${name}`);
   await gh(`${uploadBase}?name=${encodeURIComponent(name)}`, {
     method: "POST",

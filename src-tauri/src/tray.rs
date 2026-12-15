@@ -1,9 +1,9 @@
 //! Icon ở khay hệ thống (system tray) — theo DevStation (`D:\devstation\src-tauri\src\tray.rs`), gọn hơn vì chỉ có một cửa sổ.
 //!
 //! - **Bấm X = thu xuống khay** (không thoát): `on_window_event` chặn `CloseRequested` rồi ẩn cửa sổ `main`. App vẫn chạy
-//!   (tải bản cập nhật ngầm…). Bấm icon = hiện lại. Tắt hẳn: menu "Thoát OfficeKit". Tắt tuỳ chọn → bấm X là thoát như cũ.
+//!   (tải bản cập nhật ngầm…). Bấm icon = hiện lại. Tắt hẳn: menu "Thoát Office Kit". Tắt tuỳ chọn → bấm X là thoát như cũ.
 //!   Lưu ở `<data_dir>/tray.json`.
-//! - **Menu chuột phải**: mở OfficeKit · mở thẳng một trang (cửa sổ nhận `vp-tray-go` → `useNav.go`) · bấm X = thu xuống
+//! - **Menu chuột phải**: mở Office Kit · mở thẳng một trang (cửa sổ nhận `vp-tray-go` → `useNav.go`) · bấm X = thu xuống
 //!   khay · khởi động cùng Windows (chạy ẩn `--tray`, chỉ bản cài) · thoát.
 //! - Ngôn ngữ menu theo app (`tray_set_lang`, UI gọi khi mở / đổi Việt–Anh).
 
@@ -80,14 +80,14 @@ fn set_autostart(on: bool) {
 /// Chuỗi menu theo ngôn ngữ (menu native, không qua locales của UI).
 fn tx(vi: bool, key: &str) -> &'static str {
     match (key, vi) {
-        ("open", false) => "Open OfficeKit",
-        ("open", true) => "Mở OfficeKit",
-        ("closeToTray", false) => "Closing the window keeps OfficeKit in the tray",
+        ("open", false) => "Open Office Kit",
+        ("open", true) => "Mở Office Kit",
+        ("closeToTray", false) => "Closing the window keeps Office Kit in the tray",
         ("closeToTray", true) => "Bấm X = thu xuống khay (không tắt app)",
         ("autostart", false) => "Start with Windows (hidden in tray)",
         ("autostart", true) => "Khởi động cùng Windows (ẩn dưới khay)",
-        ("quit", false) => "Quit OfficeKit",
-        ("quit", true) => "Thoát OfficeKit",
+        ("quit", false) => "Quit Office Kit",
+        ("quit", true) => "Thoát Office Kit",
         _ => "",
     }
 }
@@ -141,10 +141,15 @@ pub fn show_main(app: &AppHandle) {
 }
 
 pub fn init(app: &AppHandle) -> tauri::Result<()> {
+    // Đổi tên sản phẩm = đổi thư mục cài → exe mới ở chỗ khác: ghi lại đường dẫn "Khởi động cùng Windows" nếu đang bật.
+    #[cfg(all(windows, not(debug_assertions)))]
+    if autostart_on() {
+        set_autostart(true);
+    }
     let vi = app.state::<TrayState>().vi.load(Ordering::Relaxed);
     let menu = build_menu(app, vi)?;
     let mut b = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip("OfficeKit")
+        .tooltip("Office Kit")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, ev| {

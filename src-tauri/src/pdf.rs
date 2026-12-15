@@ -1143,10 +1143,10 @@ pub(crate) mod winreg {
     use super::wide;
     use windows_sys::Win32::System::Registry::*;
 
-    /// ProgId / khoá registry giữ tên cũ "VanPhong" (app đã đổi tên thành OfficeKit) để máy đã chọn app làm mặc định
+    /// ProgId / khoá registry giữ tên cũ "VanPhong" (app đã đổi tên thành Office Kit) để máy đã chọn app làm mặc định
     /// mở PDF (UserChoice trỏ ProgId) không mất lựa chọn. Chỉ tên hiển thị đổi.
     pub const PROGID: &str = "VanPhong.PDF";
-    pub const APP_NAME: &str = "OfficeKit";
+    pub const APP_NAME: &str = "Office Kit";
     /// Giá trị trong HKCU\Software\VanPhong: "1" = người dùng đã bấm "Gỡ đăng ký" → không tự đăng ký lại.
     pub const OPT_OUT: &str = "PdfUnregistered";
 
@@ -1165,7 +1165,7 @@ pub(crate) mod winreg {
         set(&format!("Software\\Classes\\Applications\\{exe_name}\\SupportedTypes"), Some(".pdf"), "")?;
         set(&format!("Software\\Classes\\Applications\\{exe_name}\\shell\\open\\command"), None, &open)?;
         set("Software\\VanPhong\\Capabilities", Some("ApplicationName"), APP_NAME)?;
-        set("Software\\VanPhong\\Capabilities", Some("ApplicationDescription"), "OfficeKit — xem và kiểm chữ ký PDF")?;
+        set("Software\\VanPhong\\Capabilities", Some("ApplicationDescription"), "Office Kit — xem và kiểm chữ ký PDF")?;
         set("Software\\VanPhong\\Capabilities\\FileAssociations", Some(".pdf"), PROGID)?;
         set("Software\\RegisteredApplications", Some("VanPhong"), "Software\\VanPhong\\Capabilities")?;
         notify();

@@ -1,9 +1,9 @@
-# OfficeKit (trước đây: Văn Phòng / VanPhong)
+# Office Kit (trước đây: OfficeKit, Văn Phòng / VanPhong)
 
 App desktop cho **nhân viên văn phòng** (không phải lập trình viên): xem & kiểm chữ ký PDF, soát hợp đồng Word, tạo phụ lục hợp đồng.
 Giao tiếp với người dùng bằng tiếng Việt. Giao diện **song ngữ Việt / Anh** (mặc định tiếng Việt), chữ dễ hiểu, không thuật ngữ kỹ thuật.
 
-Đổi tên Văn Phòng → OfficeKit (12/2026). Giữ tên cũ ở chỗ nội bộ để máy đã cài không mất dữ liệu: identifier `vn.pontea.vanphong` (localStorage của WebView), khoá localStorage `vanphong.*`, khoá registry `Software\VanPhong` + ProgId `VanPhong.PDF` (giữ lựa chọn app mặc định mở PDF), key ký `~/.tauri/vanphong.key`. Dữ liệu app ở `%LOCALAPPDATA%/OfficeKit` (`pdf::migrate_data_dir` chuyển từ `VanPhong` lúc mở app); bản cài mới gỡ ngầm bản cài tên cũ (`update::remove_old_install`). exe: `officekit.exe`.
+Đổi tên Văn Phòng → OfficeKit (0.1.3) → **Office Kit** (0.1.4, tên hiển thị + `productName`; 12/2026). Giữ tên cũ ở chỗ nội bộ để máy đã cài không mất dữ liệu: identifier `vn.pontea.vanphong` (localStorage của WebView), khoá localStorage `vanphong.*`, khoá registry `Software\VanPhong` + ProgId `VanPhong.PDF` (giữ lựa chọn app mặc định mở PDF), key ký `~/.tauri/vanphong.key`. Dữ liệu app ở `%LOCALAPPDATA%/OfficeKit` (KHÔNG đổi theo tên mới; `pdf::migrate_data_dir` chuyển từ `VanPhong` lúc mở app). Thư mục cài theo `productName` → `%LOCALAPPDATA%/Office Kit`; bản cài mới gỡ ngầm bản cài tên cũ ở `VanPhong` và `OfficeKit` (`update::remove_old_install`, trình gỡ `/S` không xoá dữ liệu). exe: `officekit.exe` (`mainBinaryName`). Tên nội bộ còn giữ `OfficeKit`: thư mục dữ liệu, giá trị HKCU Run, `app` trong file xuất cài đặt. File cài có dấu cách → `release.mjs` upload tên `Office-Kit_<ver>_x64-setup.exe`.
 
 Tách từ DevStation (D:\devstation): phần PDF chép sang (repo riêng, không dùng chung code). Sửa lỗi PDF ở một bên
 thì cân nhắc sửa cả bên kia.
@@ -65,7 +65,7 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 - `src-tauri/src/update.rs` giữ bản đã tải phía Rust: `update_check` (UI gọi 3s sau khi mở + mỗi 30 phút, `startUpdater()` ở
   App; bỏ qua ở `app:dev`) tải ngầm → phát `vp-update` → nút "Có bản mới vX" → hộp thoại ghi chú: **Khởi động lại ngay**
   (`update_install`) / **Để sau** = tắt hẳn app là cài (`install_on_exit` ở `RunEvent::Exit`). `defer_if_installing()` chạy đầu
-  `main` (chỉ bản cài): mở lại app khi trình cài ngầm (`officekit-*-installer`, cả tên cũ `vanphong-*-installer`) chưa xong → chờ rồi mở bản mới, không nháy cửa sổ.
+  `main` (chỉ bản cài): mở lại app khi trình cài ngầm (`office*kit-*-installer`, cả tên cũ `vanphong-*-installer`) chưa xong → chờ rồi mở bản mới, không nháy cửa sổ.
   UI: `src/ui/updater.tsx`. Quyền: `updater:default`, `process:allow-restart`.
 - Phát hành: `npm run ship -- --notes-file <file>` (chỉ trên `main`: tăng version ở tauri.conf.json + package.json +
   package-lock.json + Cargo.toml → test → commit + push → `release.mjs`), hoặc tăng version tay rồi
