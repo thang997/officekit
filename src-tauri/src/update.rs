@@ -142,23 +142,99 @@ pub fn install_on_exit(state: &UpdState) {
 }
 
 /// App đã đổi tên "VanPhong" → "OfficeKit" → "Office Kit" (thư mục cài theo productName): trình cài mới cài vào thư mục
-/// mới, bản cũ (`%LOCALAPPDATA%\VanPhong`, `%LOCALAPPDATA%\OfficeKit`) vẫn còn lối tắt Start Menu + mục trong Apps & features. Bản cài mới mở lên lần đầu → gỡ ngầm bản cũ bằng chính trình gỡ của
-/// nó (`/S`: không hỏi, không xoá dữ liệu — dữ liệu đã chép sang thư mục mới ở `pdf::migrate_data_dir`).
+/// mới, bản cũ (`%LOCALAPPDATA%\VanPhong`, `%LOCALAPPDATA%\OfficeKit`) vẫn còn trong Apps & features. Bản cài mới mở lên
+/// → gỡ ngầm bản cũ bằng chính trình gỡ của nó (`/S`: không hỏi, không xoá dữ liệu — dữ liệu ở `pdf::migrate_data_dir`).
+///
+/// Trình gỡ bản cũ xoá lối tắt Desktop / Start Menu tên cũ, còn trình cài khi TỰ CẬP NHẬT (`/UPDATE`) không tạo lối tắt
+/// → máy cập nhật qua lần đổi tên mất hết lối tắt. Nên sau khi gỡ xong: tạo lại lối tắt tên mới (Desktop nếu trước đó có),
+/// chuyển "Khởi động cùng Windows" sang tên mới (trình gỡ 0.1.3 xoá giá trị Run "OfficeKit"). Start Menu thiếu thì luôn
+/// tạo lại; Desktop khôi phục thêm một lần cho máy đã lên 0.1.4 (bị mất lối tắt), mốc `shortcuts-v1`.
 #[cfg(all(windows, not(debug_assertions)))]
-pub fn remove_old_install() {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let Ok(exe) = std::env::current_exe() else { return };
-    // %LOCALAPPDATA%\OfficeKit vừa là thư mục cài của 0.1.3 vừa là thư mục dữ liệu: trình gỡ /S chỉ xoá file nó cài
-    // (exe, pdfium, uninstall.exe), không đụng dữ liệu (theme, danh sách tin cậy…).
-    for old in [crate::pdf::old_data_dir(), crate::pdf::data_dir()] {
-        let un = old.join("uninstall.exe");
-        if un.is_file() && !exe.starts_with(&old) {
-            let _ = std::process::Command::new(&un).arg("/S").creation_flags(CREATE_NO_WINDOW).spawn();
+pub fn remove_old_install(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        use crate::pdf::winreg;
+        use crate::tray::{OLD_RUN_NAME, RUN_KEY};
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let Ok(exe) = std::env::current_exe() else { return };
+        let data = crate::pdf::data_dir();
+        let marker = data.join("shortcuts-v1");
+        let first_run = !marker.exists();
+        // Người dùng cũ (đã có dữ liệu từ bản trước) — để biết có nên khôi phục lối tắt Desktop không.
+        let old_user = ["theme", "tray.json", "pdf-trust.json"].iter().any(|f| data.join(f).exists());
+        let Some((desktop, programs)) = shell_folders() else { return };
+        let lnk = |dir: &std::path::Path, name: &str| dir.join(format!("{name}.lnk"));
+
+        let olds: Vec<_> = [crate::pdf::old_data_dir(), data.clone()]
+            .into_iter()
+            .filter(|d| d.join("uninstall.exe").is_file() && !exe.starts_with(d))
+            .collect();
+        let had_desktop = ["VanPhong", "OfficeKit"].iter().any(|n| lnk(&desktop, n).exists());
+        let had_run = winreg::get(RUN_KEY, Some(OLD_RUN_NAME)).is_some();
+        for d in &olds {
+            // `_?=<thư mục>`: trình gỡ chạy tại chỗ (không tự chép ra thư mục tạm) → chờ được nó xong. Phải là đối số cuối,
+            // không ngoặc kép (đường dẫn có dấu cách vẫn được) → raw_arg.
+            let _ = std::process::Command::new(d.join("uninstall.exe"))
+                .raw_arg(format!("/S _?={}", d.display()))
+                .creation_flags(CREATE_NO_WINDOW)
+                .status();
+            let _ = std::fs::remove_file(d.join("uninstall.exe"));
+            let _ = std::fs::remove_dir(d); // chỉ xoá được khi trống (thư mục dữ liệu thì còn)
         }
-    }
-    // Mục "Open with" trỏ exe cũ (bản mới tự đăng ký lại bằng officekit.exe).
-    crate::pdf::winreg::del_tree("Software\\Classes\\Applications\\vanphong.exe");
+        // Mục "Open with" trỏ exe cũ (bản mới tự đăng ký lại bằng officekit.exe).
+        winreg::del_tree("Software\\Classes\\Applications\\vanphong.exe");
+
+        if had_run {
+            winreg::del_value(RUN_KEY, OLD_RUN_NAME);
+            crate::tray::set_autostart(true);
+            crate::tray::refresh(&app);
+        }
+        let name = crate::pdf::winreg::APP_NAME;
+        let mut make = Vec::new();
+        if !lnk(&programs, name).exists() {
+            make.push(lnk(&programs, name));
+        }
+        let want_desktop = (!olds.is_empty() && had_desktop) || (first_run && old_user);
+        if want_desktop && !lnk(&desktop, name).exists() {
+            make.push(lnk(&desktop, name));
+        }
+        if !make.is_empty() {
+            make_shortcuts(&make, &exe);
+        }
+        let _ = std::fs::create_dir_all(&data);
+        let _ = std::fs::write(&marker, "");
+    });
+}
+
+/// Thư mục Desktop + Start Menu\Programs của người dùng (theo Windows — Desktop có thể nằm trong OneDrive).
+#[cfg(all(windows, not(debug_assertions)))]
+fn shell_folders() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    use std::os::windows::process::CommandExt;
+    let out = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command",
+            "[Environment]::GetFolderPath('Desktop'); [Environment]::GetFolderPath('Programs')"])
+        .creation_flags(0x0800_0000)
+        .output()
+        .ok()?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let mut it = text.lines().map(str::trim).filter(|l| !l.is_empty());
+    Some((it.next()?.into(), it.next()?.into()))
+}
+
+/// Tạo lối tắt .lnk trỏ tới exe (WScript.Shell). Đường dẫn truyền qua biến môi trường — không phải lo dấu nháy.
+#[cfg(all(windows, not(debug_assertions)))]
+fn make_shortcuts(links: &[std::path::PathBuf], exe: &std::path::Path) {
+    use std::os::windows::process::CommandExt;
+    let list = links.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("|");
+    let script = "$w=New-Object -ComObject WScript.Shell; foreach($p in $env:OK_LNK.Split('|')){ \
+        $s=$w.CreateShortcut($p); $s.TargetPath=$env:OK_EXE; \
+        $s.WorkingDirectory=[IO.Path]::GetDirectoryName($env:OK_EXE); $s.Save() }";
+    let _ = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("OK_LNK", list)
+        .env("OK_EXE", exe)
+        .creation_flags(0x0800_0000)
+        .status();
 }
 
 #[cfg(windows)]

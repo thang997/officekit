@@ -35,7 +35,7 @@ fn main() {
             // Đổi tên Văn Phòng → OfficeKit: chuyển dữ liệu sang thư mục mới TRƯỚC khi đọc theme; bản cài thì gỡ ngầm bản cũ.
             pdf::migrate_data_dir();
             #[cfg(all(windows, not(debug_assertions)))]
-            update::remove_old_install();
+            update::remove_old_install(app.handle().clone());
             files::init(app.handle());
             files::apply_saved_theme(app.handle());
             // Cửa sổ main khai báo isible: false (tauri.conf.json): Windows tự chạy lúc đăng nhập với --tray → ở ẩn

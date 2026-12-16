@@ -17,9 +17,12 @@ const TRAY_ID: &str = "officekit";
 /// Đối số khi Windows tự chạy app lúc đăng nhập: mở ẩn dưới khay.
 pub const ARG_TRAY: &str = "--tray";
 #[cfg(windows)]
-const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+pub(crate) const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 #[cfg(windows)]
-const RUN_NAME: &str = "OfficeKit";
+/// Trùng productName: trình gỡ NSIS xoá giá trị Run tên `${PRODUCTNAME}` khi gỡ hẳn (giữ lại khi cập nhật).
+pub(crate) const RUN_NAME: &str = "Office Kit";
+/// Tên cũ (0.1.3) — trình gỡ bản "OfficeKit" xoá giá trị này → `update::remove_old_install` chuyển sang tên mới.
+pub(crate) const OLD_RUN_NAME: &str = "OfficeKit";
 
 /// (trang, tên EN, tên VI) — cùng thứ tự menu trái (App.tsx).
 const PAGES: &[(&str, &str, &str)] = &[
@@ -67,7 +70,7 @@ fn autostart_on() -> bool {
 }
 
 #[cfg(windows)]
-fn set_autostart(on: bool) {
+pub(crate) fn set_autostart(on: bool) {
     if on {
         if let Ok(exe) = std::env::current_exe() {
             let _ = crate::pdf::winreg::set(RUN_KEY, Some(RUN_NAME), &format!("\"{}\" {ARG_TRAY}", exe.display()));
@@ -123,7 +126,7 @@ fn build_menu(app: &AppHandle, vi: bool) -> tauri::Result<Menu<Wry>> {
     Menu::with_items(app, &items)
 }
 
-fn refresh(app: &AppHandle) {
+pub(crate) fn refresh(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else { return };
     let vi = app.state::<TrayState>().vi.load(Ordering::Relaxed);
     if let Ok(menu) = build_menu(app, vi) {
