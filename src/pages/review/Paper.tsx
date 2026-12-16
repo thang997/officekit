@@ -96,7 +96,7 @@ export function Paper({ blocks, issues, decisions, sel, profile, onPick }: Props
     const l = byPara.get(p.i);
     return (
       <ParaView key={p.i} para={p} issues={l} bodySize={profile.size}
-        states={l ? l.map((x) => stateOf(decisions[x.id])).join(",") : ""}
+        states={l ? l.map((x) => (x.level ? `ck-${x.level}` : stateOf(decisions[x.id]))).join(",") : ""}
         sel={selPara === p.i && sel ? sel : ""} onPick={onPick} />
     );
   };

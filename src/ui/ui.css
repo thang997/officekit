@@ -123,3 +123,4 @@ kbd {
   font-family: var(--font); font-size: var(--fs-small); font-weight: 600; color: var(--text-2); background: var(--surface-2);
   border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--radius-xs); padding: 1px 7px; white-space: nowrap;
 }
+.picker-label { display: inline-flex; align-items: center; gap: 7px; }

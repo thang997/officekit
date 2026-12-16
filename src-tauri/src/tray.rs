@@ -22,6 +22,7 @@ pub(crate) const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\
 /// Trùng productName: trình gỡ NSIS xoá giá trị Run tên `${PRODUCTNAME}` khi gỡ hẳn (giữ lại khi cập nhật).
 pub(crate) const RUN_NAME: &str = "Office Kit";
 /// Tên cũ (0.1.3) — trình gỡ bản "OfficeKit" xoá giá trị này → `update::remove_old_install` chuyển sang tên mới.
+#[allow(dead_code)] // chỉ dùng ở bản phát hành (update::remove_old_install)
 pub(crate) const OLD_RUN_NAME: &str = "OfficeKit";
 
 /// (trang, tên EN, tên VI) — cùng thứ tự menu trái (App.tsx).

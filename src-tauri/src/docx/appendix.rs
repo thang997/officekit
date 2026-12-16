@@ -1184,6 +1184,45 @@ mod tests {
         assert_eq!(r.parties[0].name, "CÔNG TY A & B <test>");
     }
 
+    /// Kiểm nội dung (Soát văn bản) chạy trên phụ lục do app sinh ra: bản đúng → không báo gì; sửa tay số VAT → báo VAT + tổng.
+    #[test]
+    fn content_checks_on_generated_appendix() {
+        let mut d = empty_draft();
+        d.contract_no = "2026-2210/HĐKT".into();
+        d.parties[0].name = "CÔNG TY A".into();
+        d.parties[1].name = "CÔNG TY B".into();
+        d.items = items();
+        d.value_before = 272_886_840;
+        let bytes = build(&d).unwrap();
+        let run = |bytes: Vec<u8>| {
+            let pkg = Package::load(Arc::new(bytes)).unwrap();
+            super::super::analyze_pkg(pkg, &super::super::format::Profile::default()).checks
+        };
+        let ok = run(bytes.clone());
+        assert!(ok.is_empty(), "{ok:#?}");
+        // đổi số VAT trong document.xml rồi đóng gói lại
+        let mut z = zip::ZipArchive::new(Cursor::new(&bytes[..])).unwrap();
+        let mut w = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        for i in 0..z.len() {
+            let mut f = z.by_index(i).unwrap();
+            let name = f.name().to_string();
+            let mut data = vec![];
+            std::io::Read::read_to_end(&mut f, &mut data).unwrap();
+            if name == "word/document.xml" {
+                data = String::from_utf8(data).unwrap().replace("1.462.160", "1.400.000").into_bytes();
+            }
+            w.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(&mut w, &data).unwrap();
+        }
+        let bad_bytes = w.finish().unwrap().into_inner();
+        if let Ok(out) = std::env::var("VP_SAMPLE_OUT") {
+            std::fs::write(out, &bad_bytes).unwrap(); // file mẫu để xem giao diện
+        }
+        let bad = run(bad_bytes);
+        let kinds: Vec<&str> = bad.iter().map(|c| c.kind).collect();
+        assert_eq!(kinds, ["vat", "grand"], "{bad:#?}");
+    }
+
     /// Hợp đồng thật: `VP_DOCX="…docx" [VP_XLSX="…xlsx"] [VP_OUT="…docx"] cargo test appendix_real -- --ignored --nocapture`
     #[test]
     #[ignore]

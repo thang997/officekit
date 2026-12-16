@@ -1,6 +1,7 @@
 // Ẩn cửa sổ console ở bản release trên Windows.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod aikeys;
 mod docx;
 mod files;
 mod mupdf;
@@ -77,6 +78,12 @@ fn main() {
             files::config_export,
             files::config_import,
             // Tự cập nhật (update.rs).
+            // Nhà cung cấp AI (aikeys.rs): key trong kho mật khẩu Windows; nhập key từ Dev Kit.
+            aikeys::ai_key_save,
+            aikeys::ai_key_has,
+            aikeys::ai_key_forget,
+            aikeys::ai_key_test,
+            aikeys::ai_import_devkit,
             update::update_status,
             update::update_check,
             update::update_install,

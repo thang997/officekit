@@ -68,6 +68,25 @@ button.st-lang.on .st-lang-code { background: var(--accent-soft); color: var(--a
 .st-app-name { font-weight: 700; font-size: var(--fs-title); }
 .st-about-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+/* ── Nhà cung cấp AI (AiSection.tsx) ── */
+.st-ai-list { display: flex; flex-direction: column; gap: 8px; }
+.st-ai {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface-2);
+}
+.st-ai-head { display: flex; align-items: center; gap: 8px; }
+.st-ai-head b { white-space: nowrap; }
+.st-ai-field { display: flex; flex-direction: column; gap: 4px; color: var(--text-2); }
+.st-ai-line { align-items: center; }
+.st-ai-key { display: flex; flex-direction: column; gap: 8px; }
+.st-ai-test { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); }
+.st-ai-test > div, .st-ai-note { display: flex; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; }
+.st-ai-test svg.lucide, .st-ai-note svg.lucide { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+.st-ai-ok { color: var(--ok-text); }
+.st-ai-bad { color: var(--danger-text); }
+.st-ai-actions { margin-top: 12px; }
+.st-ai-note { margin-top: 12px; }
+
 @media (max-width: 760px) {
   .st-body { padding-left: 18px; }
   .st-choices { grid-template-columns: 1fr; }

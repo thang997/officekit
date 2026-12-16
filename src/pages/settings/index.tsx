@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { Check, Download, FileDown, FileUp, Info, Keyboard, Languages, Monitor, Moon, Palette, RefreshCw, Sun, Database } from "lucide-react";
+import { Bot, Check, Download, FileDown, FileUp, Info, Keyboard, Languages, Monitor, Moon, Palette, RefreshCw, Sun, Database } from "lucide-react";
 import { setThemePref, useThemePref, type ThemePref } from "../../store/theme";
 import { setLang, useLang, useT, type Lang, type TKey } from "../../store/lang";
 import { ShortcutTable } from "../../ui/ShortcutsSheet";
 import { checkForUpdate, openUpdateModal, useAppVersion, useUpdateState } from "../../ui/updater";
 import { exportConfig, importConfig } from "../../ui/configTransfer";
 import { Spinner } from "../../ui/Loading";
+import { AiSection } from "./AiSection";
 import "./settings.css";
 
-/** Trang "Cài đặt": giao diện, ngôn ngữ, phím tắt, giới thiệu + cập nhật, xuất/nhập cài đặt. */
+/** Trang "Cài đặt": giao diện, ngôn ngữ, phím tắt, giới thiệu + cập nhật, nhà cung cấp AI, xuất/nhập cài đặt. */
 
 function Section({ icon, title, desc, children }: { icon: ReactNode; title: string; desc?: string; children: ReactNode }) {
   return (
@@ -140,6 +141,10 @@ export default function SettingsPage() {
               <button onClick={() => void checkForUpdate(true)}><RefreshCw />{tr("update.check")}</button>
             </div>
           </div>
+        </Section>
+
+        <Section icon={<Bot />} title={tr("settings.ai")} desc={tr("settings.aiDesc")}>
+          <AiSection />
         </Section>
 
         <Section icon={<Database />} title={tr("settings.data")} desc={tr("settings.dataDesc")}>

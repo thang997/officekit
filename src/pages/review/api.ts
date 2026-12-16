@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import { getLang, t } from "../../store/lang";
+import { getLang, t, type TKey } from "../../store/lang";
 
 /** Mẫu định dạng — khớp `docx::format::Profile` phía Rust. */
 /** conform = giữ kiểu của văn bản, chỉ sửa chỗ lệch; template = đưa cả văn bản về đúng mẫu. */
@@ -82,10 +82,25 @@ export interface Issue {
   end: number;
   wrong: string;
   suggestion: string | null;
-  kind: "pair" | "telex" | "tone" | "syllable" | "dup" | "space" | "num";
+  kind: "pair" | "telex" | "tone" | "syllable" | "dup" | "space" | "num" | "ck";
+  /** Chỉ có ở chỗ tô của kiểm nội dung (không phải lỗi chính tả): mức để tô màu. */
+  level?: CheckLevel;
   reason: string;
   /** Sửa tự động được (ghi Track Changes). */
   fixable: boolean;
+}
+
+/** Kiểm nội dung hợp đồng — khớp `docx::content::Check`. Chữ hiển thị: locale `review.ck.<kind>` + `args`. */
+export type CheckLevel = "red" | "yellow" | "note";
+export interface Check {
+  id: string;
+  level: CheckLevel;
+  kind: "words" | "date" | "penalty" | "ref" | "number" | "row" | "sum" | "vat" | "grand" | "missing";
+  args: Record<string, string>;
+  /** Đoạn liên quan; null = cả văn bản (vd. thiếu điều khoản). */
+  para: number | null;
+  start: number;
+  end: number;
 }
 
 export interface Report {
@@ -96,7 +111,29 @@ export interface Report {
   changes: { label: string; count: number }[];
   formatTotal: number;
   issues: Issue[];
+  checks: Check[];
   notes: string[];
+}
+
+/** Chỗ tô trên trang: lỗi chính tả + chỗ kiểm nội dung có vị trí (nhớ theo report để không tạo mảng mới mỗi lần vẽ). */
+const marksCache = new WeakMap<Report, Issue[]>();
+export function paperMarks(r: Report): Issue[] {
+  let m = marksCache.get(r);
+  if (!m) {
+    const extra: Issue[] = (r.checks ?? [])
+      .filter((c) => c.para != null && c.end > c.start && !r.issues.some((i) => i.para === c.para && i.start < c.end && c.start < i.end))
+      .map((c) => ({ id: c.id, para: c.para!, start: c.start, end: c.end, wrong: "", suggestion: null, kind: "ck", reason: "", fixable: false, level: c.level }));
+    m = [...r.issues, ...extra];
+    marksCache.set(r, m);
+  }
+  return m;
+}
+
+/** Câu mô tả một kết quả kiểm nội dung theo ngôn ngữ đang dùng. */
+export function checkText(c: Check): string {
+  const args = { ...c.args };
+  if (c.kind === "missing") args.clause = t(`review.ck.clause.${c.args.clause}` as TKey);
+  return t(`review.ck.${c.kind}` as TKey, args);
 }
 
 export interface SaveResult { path: string; fixed: number; failed: number; formatTotal: number }

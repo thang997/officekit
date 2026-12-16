@@ -8,7 +8,7 @@ import { rich, useT } from "../../store/lang";
 import { confirmDialog } from "../../ui/confirm";
 import { EmptyHero } from "../../ui/EmptyHero";
 import { RecentList } from "../../ui/RecentList";
-import { errText, openPath as osOpen, profileLine, profileName } from "./api";
+import { errText, openPath as osOpen, paperMarks, profileLine, profileName } from "./api";
 import { ProfileModal } from "./Dialogs";
 import { Panel } from "./Panel";
 import { Paper } from "./Paper";
@@ -98,7 +98,7 @@ function Workspace({ d }: { d: Doc }) {
         <div className="rv-body">
           <div className="rv-paper-wrap" onClick={() => select(d.key, undefined)}>
             {d.loading && <div className="rv-reloading"><span className="spinner" />{tr("review.applying")}</div>}
-            <Paper blocks={r.blocks} issues={r.issues} decisions={d.decisions} sel={d.sel} profile={profile} onPick={pick} />
+            <Paper blocks={r.blocks} issues={paperMarks(r)} decisions={d.decisions} sel={d.sel} profile={profile} onPick={pick} />
           </div>
           <Panel docKey={d.key} report={r} decisions={d.decisions} sel={d.sel} profile={profile} />
         </div>

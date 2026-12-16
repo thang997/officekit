@@ -8,6 +8,7 @@
 //! - `track`  — ghi chỗ sửa dạng `w:del` / `w:ins`
 
 pub mod appendix;
+mod content;
 mod format;
 mod layout;
 mod spell;
@@ -423,6 +424,8 @@ struct Analysis {
     depths: Vec<i32>,
     texts: Vec<PText>,
     issues: Vec<Issue>,
+    /// Kiểm nội dung (tiền bằng chữ, cộng bảng, ngày, mức phạt, dẫn chiếu, điều khoản thiếu…).
+    checks: Vec<content::Check>,
 }
 
 fn analyze_pkg(mut pkg: Package, profile: &Profile) -> Analysis {
@@ -453,7 +456,8 @@ fn analyze_pkg(mut pkg: Package, profile: &Profile) -> Analysis {
         }
         issues.sort_by(|a, b| a.para.cmp(&b.para).then(a.start.cmp(&b.start)));
     }
-    Analysis { pkg, changes, tally, paras, depths, texts, issues }
+    let checks = content::check(&paras, &texts);
+    Analysis { pkg, changes, tally, paras, depths, texts, issues, checks }
 }
 
 fn make_issue(i: usize, pt: &PText, f: spell::Found) -> Option<Issue> {
@@ -689,6 +693,7 @@ pub struct Report {
     changes: Vec<Change>,
     format_total: usize,
     issues: Vec<IssueOut>,
+    checks: Vec<content::Check>,
     notes: Vec<String>,
 }
 
@@ -799,6 +804,20 @@ fn report(a: &Analysis, id: String, name: String, path: Option<String>, p: &Prof
             }
         })
         .collect();
+    // vị trí ký tự → đơn vị UTF-16 (như lỗi chính tả)
+    let checks = a
+        .checks
+        .iter()
+        .map(|c| {
+            let mut c = c.clone();
+            if let Some(p) = c.para {
+                let chars = &a.texts[p].chars;
+                let u16 = |n: usize| chars[..n.min(chars.len())].iter().map(|c| c.len_utf16()).sum::<usize>();
+                (c.start, c.end) = (u16(c.start), u16(c.end));
+            }
+            c
+        })
+        .collect();
     let mut notes = vec![];
     xml::use_prefix_of(a.pkg.doc());
     if has_rev(a.pkg.doc()) {
@@ -824,6 +843,7 @@ fn report(a: &Analysis, id: String, name: String, path: Option<String>, p: &Prof
         format_total: a.changes.iter().map(|c| c.count).sum(),
         changes: a.changes.clone(),
         issues,
+        checks,
         notes,
     }
 }

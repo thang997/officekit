@@ -1,5 +1,5 @@
 ---
-name: OfficeKit
+name: Office Kit
 description: App desktop cho nhân viên văn phòng — xem, kiểm chữ ký & sửa chữ PDF, soát hợp đồng Word, tạo phụ lục hợp đồng.
 colors:
   accent: "#0f5bd8"
@@ -219,7 +219,7 @@ components:
     padding: "10px 16px"
 ---
 
-# Design System: OfficeKit
+# Design System: Office Kit
 
 ## Overview
 
@@ -273,7 +273,7 @@ Mỗi họ: `--x` (chữ/icon), `--x-soft` (nền dải, chip), `--x-tint` (nề
 ### Named Rules
 **Quy tắc Mọi màu qua biến.** Không viết mã màu trong CSS hay `style=` của component. Màu mới phải khai báo ở cả hai khối theme trong `src/styles.css`. `--bg` phải khớp `theme_bg()` trong `src-tauri/src/files.rs`.
 
-**Quy tắc Giấy luôn trắng.** Bên trong `.rv-paper` và trang PDF, màu cố định (giấy trắng, chữ `#111`, viền bảng `#555` như Word, đánh dấu lỗi đỏ nhạt) ở cả hai theme. Thứ gì vẽ lên trang PDF (ô sửa chữ, khung dòng sửa được, dòng đã sửa) dùng nhóm biến `--paper` / `--paper-ink` / `--paper-edit` / `--paper-edit-soft` — khai báo cùng giá trị ở cả hai khối theme. Ngoại lệ màu cố định khác chỉ gồm: toast (luôn nền tối, icon màu sáng cố định), ảnh xem trước theme trong Cài đặt, bản in.
+**Quy tắc Giấy luôn trắng.** Bên trong `.rv-paper` và trang PDF, màu cố định (giấy trắng, chữ `#111`, viền bảng `#555` như Word, đánh dấu lỗi đỏ nhạt) ở cả hai theme. Chỗ tô của kiểm nội dung trên trang Word (`.rv-mark.ck-red|ck-yellow|ck-note`) dùng giá trị theme sáng của bảng màu: `danger-soft` + gạch `pdf-red`, `warn-soft` + gạch `warn`, `accent-soft` + gạch `accent`. Thứ gì vẽ lên trang PDF (ô sửa chữ, khung dòng sửa được, dòng đã sửa) dùng nhóm biến `--paper` / `--paper-ink` / `--paper-edit` / `--paper-edit-soft` — khai báo cùng giá trị ở cả hai khối theme. Ngoại lệ màu cố định khác chỉ gồm: toast (luôn nền tối, icon màu sáng cố định), ảnh xem trước theme trong Cài đặt, bản in.
 
 **Quy tắc Màu nhận diện không phải màu hành động.** Đỏ PDF / xanh Word chỉ đánh dấu loại file; nút xoá dùng `danger`, nút chính dùng `accent-solid`.
 
@@ -363,7 +363,9 @@ Nền `seg-bg`, các nút trong suốt; nút đang chọn nền `surface` + bón
 
 ### Cards / Containers
 - **Thẻ** (`.card`): bo 10px, nền `surface`, viền `border`, bóng thẻ. Đầu thẻ (`.card-head`) đệm 10px 16px, chữ 600, viền dưới.
-- **Thẻ trạng thái** (thẻ chữ ký, mục kiểm, mục lỗi): nền `*-tint` + viền `*-border` theo trạng thái.
+- **Thẻ trạng thái** (thẻ chữ ký, mục kiểm, mục lỗi): nền `*-tint` + viền `*-border` theo trạng thái, viền 1px đều bốn cạnh — không dùng viền trái dày để báo mức.
+- **Thẻ kiểm nội dung** (`.rv-check red|yellow|note`, cột "Kết quả soát"): Cần sửa = `danger-tint`/`danger-border`, Nên xem lại = `warn-tint`/`warn-border`, Lưu ý = `surface`/`border`; dòng mức có icon (`CircleAlert` / `TriangleAlert` / `Info`) + chữ `*-text`. Rê chuột thêm `--shadow`; đang chọn viền `accent` + quầng. Kết quả không có vị trí (thiếu điều khoản) là thẻ tĩnh, không nhận focus.
+- **Thẻ bấm được ở cột kết quả** mang `role="button"` + `tabIndex={0}` + `aria-current` khi đang chọn, kích hoạt bằng Enter hoặc Space. Thẻ có nút bên trong (thẻ lỗi chính tả: Sửa / Bỏ qua) đặt vai trò nút ở phần chữ `.rv-issue-text`, không đặt lên cả thẻ — không lồng nút trong nút.
 - **Danh sách trong thẻ** (`.recent-row`): hàng ngăn bằng `divider`, rê chuột nền `surface-2`.
 
 ### Inputs / Fields
@@ -424,7 +426,7 @@ Chữ trắng 11px đậm 700 trên nền `--pdf-solid` / `--word-solid`, bo 4px
 
 ### Quy ước khi viết phần mới
 1. **Chỉ dùng giá trị đã khai báo.** Màu qua biến `--*`; cỡ chữ qua `--fs-*`; bo góc qua `--radius-*`; font qua `--font` / `--font-mono`; quầng focus `0 0 0 var(--focus-ring-w)`; khoảng cách theo nhịp 4/8/12/16/24/32/48. Không dùng `!important`. Không viết giá trị cứng; cần giá trị mới thì thêm vào `styles.css` và tệp này trước.
-2. **Tái sử dụng trước khi tạo mới.** Thành phần dùng chung ở `src/ui/`: `Modal` (có `footer`), `confirmDialog`, `EmptyHero`, `RecentList`, `Loading`, `toast`, `Picker`, `ContextMenu`, `Resizable` (thanh kéo), `Swap` (nhãn đổi không đổi bề rộng), `listNav` (di chuyển bằng phím mũi tên trong danh sách), `ShortcutsSheet`. Trang Tạo phụ lục có sẵn `Field` (trường có nhãn / nhóm), `Card` (thẻ có số bước, thu gọn được bằng `summary`), `LineList` (danh sách đoạn sửa được) trong `pages/appendix/index.tsx` — dùng lại khi thêm biểu mẫu tương tự. Lớp CSS dùng chung ở `styles.css` / `ui/ui.css`: `button` + `.primary/.danger/.ghost/.small/.icon-btn/.link-btn`, `.card` + `.card-head`, `.banner`, `.file-tabs`/`.file-tab`, `.empty-page`/`.empty-inner`, `input.input-compact`/`.input-bare`, `.seg`, `.recent-list/.recent-row`, `.ftag`, `.error-box`, `.spinner`, `.drop-hint`, `.file-drop`. CSS riêng của trang đặt cạnh trang (`pages/<trang>/*.css`) với tiền tố trang (`pdf-`, `rv-`, `st-`, `ax-`).
+2. **Tái sử dụng trước khi tạo mới.** Thành phần dùng chung ở `src/ui/`: `Modal` (có `footer`), `confirmDialog`, `EmptyHero`, `RecentList`, `Loading`, `toast`, `Picker`, `ContextMenu`, `Resizable` (thanh kéo), `Swap` (nhãn đổi không đổi bề rộng), `listNav` (di chuyển bằng phím mũi tên trong danh sách), `ShortcutsSheet`. Trang Tạo phụ lục có sẵn `Field` (trường có nhãn / nhóm), `Card` (thẻ có số bước, thu gọn được bằng `summary`), `LineList` (danh sách đoạn sửa được) trong `pages/appendix/index.tsx` — dùng lại khi thêm biểu mẫu tương tự. Lớp CSS dùng chung ở `styles.css` / `ui/ui.css`: `.picker-label` (nhãn `Picker` có icon đứng trước, cách 7px), `button` + `.primary/.danger/.ghost/.small/.icon-btn/.link-btn`, `.card` + `.card-head`, `.banner`, `.file-tabs`/`.file-tab`, `.empty-page`/`.empty-inner`, `input.input-compact`/`.input-bare`, `.seg`, `.recent-list/.recent-row`, `.ftag`, `.error-box`, `.spinner`, `.drop-hint`, `.file-drop`. CSS riêng của trang đặt cạnh trang (`pages/<trang>/*.css`) với tiền tố trang (`pdf-`, `rv-`, `st-`, `ax-`).
 3. **Xoá phải hỏi khi mất dữ liệu đã nhập** (dòng bảng, đoạn văn có chữ); phần trống thì xoá ngay. Nút không bao giờ chỉ có icon trừ đóng / xoá nhỏ / điều hướng nhỏ.
 4. **Đủ trạng thái cho mỗi thành phần tương tác:** bình thường, rê chuột, đang chọn (`.on` + `aria-selected`/`aria-current`), focus bàn phím (viền ngoài `accent`), vô hiệu (mờ 50%, không đổi nền khi rê), đang tải (vòng xoay + `Swap`), lỗi (chữ đỏ tại chỗ hoặc `.banner bad`), trống (thẻ hướng dẫn có nút hành động).
 5. **Mốc chiều rộng:** kiểm tra ở 900px (cửa sổ nhỏ nhất, menu thu gọn 76px) và 1280px (mặc định). Thanh công cụ được xuống dòng; bảng bên dùng container query khi hẹp; trang đọc giữ cột giữa tối đa 820–880px.

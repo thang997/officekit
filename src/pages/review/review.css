@@ -115,3 +115,27 @@ button.rv-fix:hover:not(:disabled) { background: var(--ok-soft); border-color: v
 .rv-checks { gap: 7px; }
 .rv-check { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sub); cursor: pointer; }
 .rv-check input { margin: 3px 0 0; accent-color: var(--accent); }
+
+/* Kiểm nội dung hợp đồng (cùng cột với lỗi chính tả, một vùng cuộn) */
+.rv-list > .rv-list-head { padding: 12px 0 4px; margin-top: 0; border-top: none; flex-shrink: 0; }
+.rv-list > .rv-list-head ~ .rv-list-head { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
+.rv-stat.warn { background: var(--warn-soft); color: var(--warn-text); }
+.rv-check-hint { font-size: var(--fs-small); color: var(--muted); flex-shrink: 0; }
+/* thẻ trạng thái: nền *-tint + viền *-border theo mức (như thẻ chữ ký); phẳng khi nghỉ */
+.rv-check { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 11px; cursor: pointer; flex-shrink: 0; line-height: 1.4; }
+.rv-check.static { cursor: default; }
+.rv-check.red { background: var(--danger-tint); border-color: var(--danger-border); }
+.rv-check.yellow { background: var(--warn-tint); border-color: var(--warn-border); }
+.rv-check.note { background: var(--surface); }
+.rv-check:not(.static):hover { box-shadow: var(--shadow); }
+.rv-check.note:not(.static):hover { border-color: var(--border-strong); }
+.rv-check.on { border-color: var(--accent); box-shadow: 0 0 0 var(--focus-ring-w) var(--accent-soft); }
+.rv-check-level { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-small); font-weight: 650; }
+.rv-check.red .rv-check-level { color: var(--danger-text); }
+.rv-check.yellow .rv-check-level { color: var(--warn-text); }
+.rv-check.note .rv-check-level { color: var(--info-text); }
+/* chỗ tô trên trang giấy — màu cố định như giấy thật */
+.rv-mark.ck-red { background: #fde2e1; box-shadow: inset 0 -2px 0 #d93025; }
+.rv-mark.ck-yellow { background: #fff4d6; box-shadow: inset 0 -2px 0 #9a6700; }
+.rv-mark.ck-note { background: #e8f0fe; box-shadow: inset 0 -2px 0 #0f5bd8; }
+.rv-issue-text:focus-visible { outline-offset: 3px; border-radius: var(--radius-xs); }

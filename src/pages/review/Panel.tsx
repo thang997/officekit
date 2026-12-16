@@ -1,6 +1,6 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, CheckCheck, ChevronDown, ChevronRight, Info, Undo2, X } from "lucide-react";
-import { profileSummary, type Issue, type Profile, type Report } from "./api";
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Check, CheckCheck, ChevronDown, ChevronRight, CircleAlert, Info, TriangleAlert, Undo2, X } from "lucide-react";
+import { checkText, profileSummary, type Check as ContentCheck, type Issue, type Profile, type Report } from "./api";
 import { decide, fixAll, select, type Decision } from "./store";
 import { locale, useT } from "../../store/lang";
 
@@ -12,6 +12,15 @@ function showSpaces(s: string, on: boolean): ReactNode {
   );
 }
 
+
+/** Phím kích hoạt của phần tử role="button" (như nút thật): Enter hoặc Space. */
+function onActivate(fn: () => void) {
+  return (e: KeyboardEvent) => {
+    if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    fn();
+  };
+}
 
 interface CardProps {
   docKey: string;
@@ -28,10 +37,10 @@ const IssueCard = memo(function IssueCard({ docKey, is, state, sel }: CardProps)
   const tr = useT();
   const sp = is.kind === "space";
   return (
-    <div ref={ref} className={`rv-issue ${state ?? "pending"} ${sel ? "on" : ""}`} tabIndex={0}
-      onClick={() => select(docKey, is.id)}
-      onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) select(docKey, is.id); }}>
-      <div className="rv-issue-text">
+    <div ref={ref} className={`rv-issue ${state ?? "pending"} ${sel ? "on" : ""}`} onClick={() => select(docKey, is.id)}>
+      {/* vai trò nút đặt ở phần chữ: thẻ còn chứa nút Sửa / Bỏ qua, không lồng nút trong nút */}
+      <div className="rv-issue-text" role="button" tabIndex={0} aria-current={sel || undefined}
+        onKeyDown={onActivate(() => select(docKey, is.id))}>
         <span className="rv-wrong">{showSpaces(is.wrong, sp)}</span>
         {is.suggestion != null && (
           <>
@@ -61,6 +70,26 @@ const IssueCard = memo(function IssueCard({ docKey, is, state, sel }: CardProps)
   );
 });
 
+/** Một kết quả kiểm nội dung: mức (Cần sửa / Nên xem lại / Lưu ý) + câu mô tả; bấm = nhảy tới chỗ đó trên trang. */
+const CheckCard = memo(function CheckCard({ docKey, c, sel }: { docKey: string; c: ContentCheck; sel: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sel) ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [sel]);
+  const tr = useT();
+  const where = c.para != null && c.end > c.start;
+  const Icon = c.level === "red" ? CircleAlert : c.level === "yellow" ? TriangleAlert : Info;
+  return (
+    <div ref={ref} className={`rv-check ${c.level} ${sel ? "on" : ""} ${where ? "" : "static"}`}
+      {...(where
+        ? { role: "button", tabIndex: 0, "aria-current": sel || undefined, onClick: () => select(docKey, c.id), onKeyDown: onActivate(() => select(docKey, c.id)) }
+        : {})}>
+      <span className="rv-check-level"><Icon />{tr(`review.ckLevel.${c.level}`)}</span>
+      <span className="rv-check-text">{checkText(c)}</span>
+    </div>
+  );
+});
+
 interface Props {
   docKey: string;
   report: Report;
@@ -76,6 +105,8 @@ export function Panel({ docKey, report, decisions, sel, profile }: Props) {
   const pending = useMemo(() => report.issues.filter((i) => !decisions[i.id]), [report.issues, decisions]);
   const fixable = pending.filter((i) => i.fixable).length;
   const total = report.issues.length;
+  const checks = report.checks ?? [];
+  const reds = checks.filter((c) => c.level === "red").length;
   return (
     <aside className="rv-panel">
       <div className="rv-panel-head">{tr("review.results")}</div>
@@ -87,6 +118,10 @@ export function Panel({ docKey, report, decisions, sel, profile }: Props) {
         <div className={`rv-stat ${pending.length ? "bad" : "ok"}`}>
           <b>{pending.length.toLocaleString(locale())}</b>
           {tr(total === 0 ? "review.noSpelling" : pending.length ? "review.pending" : "review.allReviewed")}
+        </div>
+        <div className={`rv-stat ${reds ? "bad" : checks.length ? "warn" : "ok"}`}>
+          <b>{checks.length.toLocaleString(locale())}</b>
+          {tr(checks.length ? "review.ckStat" : "review.ckNone")}
         </div>
       </div>
 
@@ -104,6 +139,16 @@ export function Panel({ docKey, report, decisions, sel, profile }: Props) {
         {report.notes.map((n, i) => <div key={i} className="rv-note"><Info />{n}</div>)}
       </div>
 
+      <div className="rv-list">
+      {checks.length > 0 && (
+        <>
+          <div className="rv-list-head">
+            <span>{tr("review.ckHead", { count: checks.length })}</span>
+          </div>
+          <div className="rv-check-hint">{tr("review.ckHint")}</div>
+          {checks.map((c) => <CheckCard key={c.id} docKey={docKey} c={c} sel={sel === c.id} />)}
+        </>
+      )}
       {total > 0 && (
         <div className="rv-list-head">
           <span>{tr("review.spellingCount", { count: total })}</span>
@@ -114,7 +159,6 @@ export function Panel({ docKey, report, decisions, sel, profile }: Props) {
           )}
         </div>
       )}
-      <div className="rv-list">
         {report.issues.map((is) => (
           <IssueCard key={is.id} docKey={docKey} is={is} state={decisions[is.id]} sel={sel === is.id} />
         ))}

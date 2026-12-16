@@ -116,7 +116,6 @@ input.ax-num.bad { border-color: var(--danger); }
 .ax-line .icon-btn { margin-top: 4px; }
 .ax-line-add { padding-left: 36px; }
 .ax-quick .picker-btn { font-size: var(--fs-small); padding: 4px 8px; }
-.ax-quick-label { display: inline-flex; align-items: center; gap: 4px; }
 
 /* hai bên */
 .ax-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }

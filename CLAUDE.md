@@ -50,11 +50,23 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 
 ## Cài đặt — `src/pages/settings/` (trang nạp lười, ghim cuối menu trái)
 - Giao diện (3 thẻ có ảnh xem trước), Ngôn ngữ, Phím tắt (`ShortcutTable`), Giới thiệu (version `getVersion()` + "Kiểm tra
-  cập nhật"), Dữ liệu (xuất/nhập cài đặt).
+  cập nhật"), Nhà cung cấp AI (xem dưới), Dữ liệu (xuất/nhập cài đặt).
 - **Bảng phím tắt** `src/ui/ShortcutsSheet.tsx`: F1 ở mọi trang mở hộp thoại; thêm phím tắt mới thì ghi vào `SHORTCUT_GROUPS` (khoá `keys.*`).
 - **Xuất / nhập cài đặt** `src/ui/configTransfer.ts`: dump toàn bộ localStorage ra JSON `{app:"OfficeKit",format:1,data}` (nhập vẫn nhận file cũ `app:"VanPhong"`); hộp thoại
   Lưu/Mở do Rust mở (`files::config_export` / `config_import`). Nhập: hỏi xác nhận → ghi đè khoá trùng → `location.reload()`.
-  Không gồm chứng thư tin cậy (Rust lưu `pdf-trust.json`).
+  Không gồm chứng thư tin cậy (Rust lưu `pdf-trust.json`) và key AI (ở keyring).
+
+## Nhà cung cấp AI — `src/store/ai.ts`, `src/pages/settings/AiSection.tsx`, `src-tauri/src/aikeys.rs` (port từ Dev Kit)
+- Để sẵn cho soát rủi ro hợp đồng bằng AI (chưa dùng). `AI_PROVIDERS` (Gemini, DeepSeek, Kimi, Groq, OpenRouter, Mistral,
+  Cerebras, Hugging Face, Custom tương thích OpenAI); danh sách `AiEntry {id, provider, label, baseUrl?, model?}` ở localStorage
+  `vanphong.settings.aiKeys` (`readAiEntries()`, `aiEndpoint()`, `aiModel()` — model trống thì lấy gợi ý của nhà cung cấp).
+- **Key ở keyring service `"Office Kit AI"`, tài khoản = id mục**, KHÔNG trả về UI: `ai_key_save / ai_key_has / ai_key_forget /
+  ai_key_test` (thử key vừa gõ hoặc key đã lưu: `GET <base>/models` + hỏi thử một câu nếu có model; lỗi che key). Crate `keyring` v3
+  khai báo theo từng nền tảng trong Cargo.toml. Link "Lấy key" mở bằng `pdf_open_url`. Xoá mục / xoá key đều hỏi xác nhận.
+- **"Lấy từ Dev Kit"** → `ai_import_devkit(existing)` (chỉ Windows, OS khác trả rỗng): `CredEnumerateW` tìm credential generic tên
+  `<id>.DevStation AI` (định dạng target của keyring v3), đọc key qua keyring `"DevStation AI"`, bỏ id đã có + **bỏ key trùng**
+  (giữa các mục Dev Kit và với key Office Kit đã có), lưu vào `"Office Kit AI"` (giữ id cũ, trùng thì id mới), trả mục mới không kèm
+  key. Provider đoán theo tiền tố id trước dấu `-`. Tên gợi nhớ/model của Dev Kit nằm trong LevelDB WebView của nó → không lấy.
 
 ## Tự cập nhật (tauri-plugin-updater) — port từ DevStation
 - App đọc `https://github.com/thang997/officekit/releases/latest/download/latest.json` (repo phải public), kiểm chữ ký bằng
@@ -91,6 +103,18 @@ Việc nặng (đọc/ghi file, kiểm chữ ký, xử lý .docx) chạy phía R
 - `src/ui/` — component dùng chung (Modal, confirm, Loading, toast, updater, ShortcutsSheet, configTransfer…).
 - `src/store/lang.ts` (ngôn ngữ), `src/store/theme.ts` (theme), `src/pages/settings/` (Cài đặt).
 - Rust: `src-tauri/src/pdf*.rs` (PDF), `docx*.rs` (Soát văn bản; `docx/appendix.rs` + `docx/xlsx.rs` = Tạo phụ lục), `files.rs` (file mở từ Explorer, theme cửa sổ, xuất/nhập cài đặt), `update.rs` (tự cập nhật), `main.rs` đăng ký lệnh.
+
+## Kiểm nội dung hợp đồng (Soát văn bản) — `src-tauri/src/docx/content.rs`, thẻ "Kiểm nội dung" trong `review/Panel.tsx`
+- Không dùng AI, chạy trên máy, kết quả cố định (ý tưởng khung báo cáo từ skill contract-review của Anthropic, viết lại theo luật VN).
+  `content::check(paras, texts)` → `Report.checks` `{id, level: red|yellow|note, kind, args, para?, start, end}`; chữ hiển thị ở locale
+  `review.ck.<kind>` (+ `review.ck.clause.*`, `review.ckLevel.*`) — Rust chỉ trả mã + tham số. Chỗ có vị trí được tô trên trang
+  (`paperMarks()` gộp với lỗi chính tả, class `rv-mark ck-<level>`, màu cố định như giấy).
+- Phép kiểm: tiền bằng chữ ≠ bằng số (`parse_words` đọc chữ → số, khớp `money_words`); ngày không có thật (ngày D tháng M năm Y, D/M/YYYY);
+  phạt > 8% (Luật TM Đ301; > 12% = đỏ, bỏ qua %/ngày, lãi, VAT…); "Điều N" không có trong hợp đồng (bỏ dẫn chiếu luật/NĐ/TT, cần ≥ 3
+  tiêu đề Điều); số hợp đồng ở "Số:" đầu văn bản ≠ "Hợp đồng số …" trong thân (bỏ dòng "Căn cứ"); bảng có cột KL + đơn giá + thành tiền:
+  từng dòng, dòng cộng (chấp nhận cộng nhóm), VAT (dòng có % và không bắt đầu "Tổng/Cộng"), tổng sau thuế — dòng tổng/thuế lấy ô số
+  cuối dòng (ô gộp); thiếu điều khoản (chỉ văn bản trông như hợp đồng, không phải phụ lục). Sai lệch ≤ 1 đồng bỏ qua.
+- Test: `cargo test content` (gồm chạy trên phụ lục do app sinh ra: bản đúng không báo gì, sửa số VAT → báo VAT + tổng).
 
 ## Tạo phụ lục — `src/pages/appendix/`, `src-tauri/src/docx/appendix.rs`, `docx/xlsx.rs`
 - Vào: hợp đồng gốc .docx (đọc số HĐ, loại HĐ, ngày ký, căn cứ, hai bên từ bảng/đoạn "BÊN …: tên", giá trị HĐ, % VAT, thứ tự

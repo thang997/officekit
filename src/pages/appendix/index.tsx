@@ -339,7 +339,7 @@ function BasesCard({ d }: { d: Draft }) {
     <Card n={2} title={tr("appx.bases")} icon={<FileText className="ax-ic-muted" />} open={!filled.length}
       summary={filled.length ? tr("appx.basesSummary", { count: filled.length }) : tr("appx.none")}
       extra={left.length > 0 && (
-        <Picker label={<span className="ax-quick-label"><Plus />{tr("appx.quickBase")}</span>} title={tr("appx.quickBase")} className="ax-quick" fit
+        <Picker label={<span className="picker-label"><Plus />{tr("appx.quickBase")}</span>} title={tr("appx.quickBase")} className="ax-quick" fit
           items={left.map((q, i) => ({ id: String(i), label: q.length > 110 ? `${q.slice(0, 110)}…` : q }))}
           onPick={(id) => edit((x) => ({ ...x, bases: [...x.bases, left[Number(id)]] }))} />
       )}>

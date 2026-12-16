@@ -41,7 +41,7 @@ struct Cell {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Col {
+pub(crate) enum Col {
     Tt,
     Name,
     Code,
@@ -57,7 +57,7 @@ fn norm(s: &str) -> String {
     s.to_lowercase().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn col_of(h: &str) -> Option<Col> {
+pub(crate) fn col_of(h: &str) -> Option<Col> {
     let h = norm(h);
     let h = h.trim_matches(|c: char| c == '.' || c == ':' || c == '*');
     if h.is_empty() {
@@ -136,7 +136,7 @@ impl Cell {
 }
 
 /// % trong chữ, vd. "Thuế VAT 8%" → 8.
-fn percent_in(s: &str) -> Option<f64> {
+pub(crate) fn percent_in(s: &str) -> Option<f64> {
     let i = s.find('%')?;
     let head = &s[..i];
     let start = head
